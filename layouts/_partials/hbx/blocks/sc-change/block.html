@@ -1,0 +1,67 @@
+{{/* Change or cancel an order (content/modificar-pedido/). Reached from the buttons in the order PDF and on the
+     cart's confirmation, which pass ?pedido=<reference>&nombre=<name>&accion=modificar|cancelar. Nothing is
+     stored or sent to a server: the form writes a WhatsApp message (in Spanish, for the shop) and opens wa.me.
+     content: title, text. */}}
+{{ $c := .wcBlock.content | default dict }}
+<div class="sc-wrap not-prose sc-change" id="sc-change" data-wa="{{ hugo.Data.shop.whatsapp }}" data-lang="{{ site.Language.Lang }}">
+  {{ with $c.title }}<h2 class="sc-h2">{{ . }}</h2>{{ end }}
+  {{ with $c.text }}<div class="sc-lead">{{ . | markdownify }}</div>{{ end }}
+  <form class="sc-form sc-change-form" id="sc-change-form" novalidate>
+    <fieldset class="sc-field">
+      <legend>{{ i18n "sc_ch_action" }} *</legend>
+      <div class="sc-choice">
+        <label><input type="radio" name="accion" value="modificar" required><span><b>{{ i18n "sc_ch_edit" }}</b><small>{{ i18n "sc_ch_edit_hint" }}</small></span></label>
+        <label><input type="radio" name="accion" value="cancelar" required><span><b>{{ i18n "sc_ch_cancel" }}</b><small>{{ i18n "sc_ch_cancel_hint" }}</small></span></label>
+      </div>
+    </fieldset>
+    <div class="sc-form-grid">
+      <div class="sc-field">
+        <label for="sc-ch-ref">{{ i18n "sc_ch_ref" }} *</label>
+        <input id="sc-ch-ref" name="pedido" placeholder="SC-000000-0000" required autocomplete="off">
+      </div>
+      <div class="sc-field">
+        <label for="sc-ch-name">{{ i18n "sc_f_name" }} *</label>
+        <input id="sc-ch-name" name="nombre" autocomplete="name" required>
+      </div>
+      <div class="sc-field sc-field-wide">
+        <label for="sc-ch-details" id="sc-ch-details-label" data-edit="{{ i18n "sc_ch_details_edit" }} *" data-cancel="{{ i18n "sc_ch_details_cancel" }}">{{ i18n "sc_ch_details_edit" }} *</label>
+        <textarea id="sc-ch-details" name="detalles" rows="4" data-edit="{{ i18n "sc_ch_details_edit_ph" }}" data-cancel="{{ i18n "sc_ch_details_cancel_ph" }}"></textarea>
+      </div>
+    </div>
+    <p class="sc-form-error" id="sc-ch-error" hidden>{{ i18n "sc_f_error" }}</p>
+    <div class="sc-buttons sc-buttons-center">
+      <button class="sc-btn sc-btn-primary sc-btn-lg" type="submit">{{ i18n "sc_ch_send" }}</button>
+    </div>
+    <p class="sc-form-hint">{{ i18n "sc_ch_hint" }}</p>
+  </form>
+</div>
+<script>
+(function () {
+  var root = document.getElementById('sc-change'), form = document.getElementById('sc-change-form');
+  if (!root || !form) return;
+  var q = new URLSearchParams(location.search);
+  if (q.get('pedido')) form.elements.pedido.value = q.get('pedido');
+  if (q.get('nombre')) form.elements.nombre.value = q.get('nombre');
+  var lab = document.getElementById('sc-ch-details-label'), det = document.getElementById('sc-ch-details');
+  function action() { var r = form.querySelector('[name=accion]:checked'); return r ? r.value : ''; }
+  function update() {
+    var k = action() === 'cancelar' ? 'cancel' : 'edit';
+    lab.textContent = lab.dataset[k]; det.placeholder = det.dataset[k];
+  }
+  form.querySelectorAll('[name=accion]').forEach(function (r) { r.checked = r.value === q.get('accion'); r.addEventListener('change', update); });
+  update();
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var a = action(), ref = form.elements.pedido.value.trim(), name = form.elements.nombre.value.trim(), d = det.value.trim();
+    var ok = a && ref && name && (a === 'cancelar' || d);
+    document.getElementById('sc-ch-error').hidden = !!ok;
+    if (!ok) return;
+    var m = a === 'cancelar'
+      ? ['Hola Sé Café, quisiera CANCELAR mi pedido ' + ref + '.', 'Nombre: ' + name].concat(d ? ['Motivo: ' + d] : [])
+      : ['Hola Sé Café, quisiera MODIFICAR mi pedido ' + ref + '.', 'Nombre: ' + name, 'Cambios: ' + d];
+    if (root.dataset.lang !== 'es') m.push('(Escribo desde la versión en inglés de la página.)');
+    var url = 'https://wa.me/' + root.dataset.wa + '?text=' + encodeURIComponent(m.join('\n'));
+    var w = window.open(url, '_blank'); if (w) w.opener = null; else location.href = url;
+  });
+})();
+</script>

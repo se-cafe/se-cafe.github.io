@@ -16,7 +16,7 @@ hugo --gc --minify
 
 - Pages in `content/` are `type: landing` with `sections:` of custom blocks.
 - Custom blocks: `layouts/_partials/hbx/blocks/sc-*/block.html` (`sc-hero`, `sc-text`, `sc-products`,
-  `sc-instagram`, `sc-info`, `sc-order`); shared partials in `layouts/_partials/sc/`. The Pedidos order form
+  `sc-instagram`, `sc-info`, `sc-order`); shared partials in `layouts/_partials/sc/`. The custom-order form
   (`sc/order-form.html`, `form: true` in `sc-order`) sends nothing to a server: its script writes the answers into
   a wa.me link to the shop's WhatsApp (`data/shop.yaml`); product options come from `data/products.yaml`. Styles: `.sc-*` in
   `assets/css/custom.css`; the `--sc-*` colour variables are not in that file (see Palettes).
@@ -51,8 +51,13 @@ hugo --gc --minify
   `cart: false` hides the button); `products_en.yaml` holds only the option labels, same order. The cart page
   (`content/carrito/`, block `sc-cart`) recomputes totals from `sc/cart-catalog.html`, sends a Spanish wa.me
   message, and builds the order PDF in the browser: drawn on A4 canvases and wrapped as JPEG pages by a small
-  PDF writer in the block (no library), so all text is an image. "Enviar pedido" emails the order with the PDF
-  to the shop, downloads the PDF, and opens wa.me with the text (a wa.me link cannot carry a file). The email goes
+  PDF writer in the block (no library), so all text is an image; its "Modificar pedido" / "Cancelar pedido" buttons
+  are PDF link annotations. "Enviar pedido" emails the order with the PDF to the shop, opens wa.me with the text
+  (a wa.me link cannot carry a file; on a computer in a new tab at once, on a phone through a button), and swaps
+  the cart for a confirmation (#sc-cart-done) with the order summary and a "Descargar el pedido (PDF)" button; the
+  cart is then emptied. Changes and cancellations: `content/modificar-pedido/` (block `sc-change`, not in the menu)
+  takes `?pedido=&nombre=&accion=modificar|cancelar` and writes a WhatsApp message; the PDF and the confirmation
+  link to it. The email goes
   through `apps_script/Code.gs`, a Google Apps Script web app in the shop's Google account (setup in
   `apps_script/README.md`; its `/exec` address goes in `order_endpoint` in `data/shop.yaml`), which also logs
   each order in a Google Sheet. The site posts JSON as text/plain with `mode: no-cors`, so it cannot read the
@@ -71,5 +76,5 @@ Content comes from the shop's Instagram (@_se_cafe: bio, Info and delivery highl
 catalogue at secafe.my.canva.site (products, colón prices, address, WhatsApp). Photos in `assets/media/products/`
 (also copied to `assets/media/instagram/`) are from that catalogue; `logo-se-cafe.png` is the shop logo.
 Costa Rican Spanish with voseo ("pedilos", "escribinos"), prices in colones (₡).
-Pages: Inicio, Catálogo (`/catalogo/`), Pedidos personalizados (`/pedidos/`), Nosotros, Contacto, Carrito (`/carrito/`). The business works by order, so `hours`
+Pages: Inicio, Catálogo (`/catalogo/`, which ends with the "Pedidos personalizados" section `#pedidos-personalizados` holding the custom-order form `#formulario`; the old `/pedidos/` and `/en/orders/` redirect there through `aliases`, so `disableAliases` is false), Nosotros, Contacto, Carrito (`/carrito/`), Modificar pedido (`/modificar-pedido/`, not in the menu). The business works by order, so `hours`
 in `data/shop.yaml` is empty and the hours panel is hidden. Products without a photo show a drawn placeholder.

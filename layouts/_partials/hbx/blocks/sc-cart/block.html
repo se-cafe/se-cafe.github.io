@@ -5,9 +5,10 @@
           app (data/shop.yaml order_endpoint; the script is apps_script/Code.gs, which also logs the order in a
           Google Sheet). If order_endpoint is empty, it falls back to FormSubmit (order_email): a hidden
           multipart form posted into a hidden iframe;
-       2. downloads the PDF for the customer (the PDF is drawn on canvases and wrapped by a small PDF writer here);
-       3. opens wa.me with the order written out (a wa.me link can carry text only, not a file).
-     The second button downloads the PDF again (or opens the share sheet on a phone).
+       2. opens wa.me with the order written out (a wa.me link can carry text only, not a file): on a computer in
+          a new tab right away; on a phone through a button on the confirmation, so the page is not left behind;
+       3. replaces the cart with a confirmation (#sc-cart-done) that sums up the order and offers the PDF
+          (drawn on canvases and wrapped by a small PDF writer here) as a download. The cart is then emptied.
      content: title, text. */}}
 {{ $c := .wcBlock.content | default dict }}
 {{ $shop := partial "sc/data.html" "shop" }}
@@ -16,7 +17,7 @@
 {{ $catPage := site.GetPage "/catalogo" }}
 <div class="sc-wrap not-prose sc-cartpage" id="sc-cartpage"
   data-wa="{{ hugo.Data.shop.whatsapp }}" data-phone="{{ hugo.Data.shop.phone }}" data-ig="{{ hugo.Data.shop.instagram_handle }}"
-  data-logo="{{ $logo }}" data-lang="{{ site.Language.Lang }}" data-endpoint="{{ hugo.Data.shop.order_endpoint }}">
+  data-logo="{{ $logo }}" data-lang="{{ site.Language.Lang }}" data-endpoint="{{ hugo.Data.shop.order_endpoint }}" data-change="{{ with site.GetPage "/modificar-pedido" }}{{ .Permalink }}{{ end }}">
   {{ with $c.title }}<h2 class="sc-h2">{{ . }}</h2>{{ end }}
   {{ with $c.text }}<div class="sc-lead">{{ . | markdownify }}</div>{{ end }}
 
@@ -64,13 +65,34 @@
         </div>
         <p class="sc-form-error" id="sc-cart-error" hidden>{{ i18n "sc_f_error" }}</p>
         <button class="sc-btn sc-btn-primary sc-btn-lg sc-btn-block" type="button" id="sc-send-wa">{{ i18n "sc_c_send" }}</button>
-        <button class="sc-btn sc-btn-lg sc-btn-block" type="button" id="sc-send-pdf">{{ i18n "sc_c_pdf" }}</button>
         <input type="text" id="sc-c-website" class="sc-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <p class="sc-cart-status" id="sc-cart-status" role="status" hidden data-sending="{{ i18n "sc_c_sending" }}" data-ok="{{ i18n "sc_c_done" }}" data-ok-no-mail="{{ i18n "sc_c_done_nomail" }}"></p>
+        <p class="sc-cart-status" id="sc-cart-status" role="status" hidden data-sending="{{ i18n "sc_c_sending" }}"></p>
         <p class="sc-note">{{ i18n "sc_c_pdf_hint" }}</p>
         <button class="sc-link-btn" type="button" id="sc-cart-clear" data-again="{{ i18n "sc_clear_again" }}">{{ i18n "sc_clear" }}</button>
       </form>
     </aside>
+  </div>
+
+  <div class="sc-cart-done" id="sc-cart-done" hidden tabindex="-1">
+    <div class="sc-done-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <p class="sc-eyebrow-sm" id="sc-done-ref"></p>
+    <h2 class="sc-h2" id="sc-done-title" data-tpl="{{ i18n "sc_done_title" }}"></h2>
+    <p class="sc-done-text" id="sc-done-text" data-ok="{{ i18n "sc_done_text" }}" data-no-mail="{{ i18n "sc_done_nomail" }}"></p>
+    <p class="sc-done-step" id="sc-done-step" data-phone="{{ i18n "sc_done_step_phone" }}" data-computer="{{ i18n "sc_done_step_computer" }}"></p>
+    <div class="sc-done-card">
+      <ul class="sc-done-list" id="sc-done-list"></ul>
+      <div class="sc-done-total"><span>{{ i18n "sc_total" }}</span><strong id="sc-done-total"></strong></div>
+      <dl class="sc-done-info" id="sc-done-info"></dl>
+    </div>
+    <div class="sc-done-actions">
+      <a class="sc-btn sc-btn-lg" id="sc-done-wa" href="#" target="_blank" rel="noopener" data-phone="{{ i18n "sc_done_wa_phone" }}" data-computer="{{ i18n "sc_done_wa_again" }}"></a>
+      <button class="sc-btn sc-btn-lg" type="button" id="sc-done-pdf">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>{{ i18n "sc_done_download" }}
+      </button>
+    </div>
+    <p class="sc-done-change">{{ i18n "sc_done_change" }}
+      <a id="sc-done-edit" href="#">{{ i18n "sc_done_edit" }}</a> · <a id="sc-done-cancel" href="#">{{ i18n "sc_done_cancel" }}</a></p>
+    {{ with $catPage }}<a class="sc-link-back" href="{{ .RelPermalink }}">← {{ i18n "sc_done_more" }}</a>{{ end }}
   </div>
 </div>
 {{ if not hugo.Data.shop.order_endpoint }}{{ with hugo.Data.shop.order_email }}
@@ -113,7 +135,9 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
+  var DONE = false;   // the confirmation is showing: leave it alone
   function render() {
+    if (DONE) return;
     var ls = lines();
     // drop entries whose product is gone from the catalogue
     if (ls.length !== C.load().length) { C.save(ls.map(function (l) { return l.x; })); ls = lines(); }
@@ -213,7 +237,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function page() {
       var cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
       g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, PW, PH); g.textBaseline = 'alphabetic';
-      pages.push(cv); y = M;
+      cv.links = []; pages.push(cv); y = M;
     }
     function font(w, s, fam) { g.font = w + ' ' + s + 'px ' + (fam || FONT_B); }
     function text(s, x, yy, color, align) { g.fillStyle = color || INK; g.textAlign = align || 'left'; g.fillText(s, x, yy); }
@@ -288,6 +312,25 @@ document.addEventListener('DOMContentLoaded', function () {
     var foot = (t.tbc ? 'El total no incluye los productos con precio a confirmar. ' : '') + 'Sé Café confirma el precio final, la disponibilidad y el costo de envío por WhatsApp.';
     wrap(foot, PW - 2 * M).forEach(function (w) { text(w, PW - M, y, MUTED, 'right'); y += 34; });
 
+    // changes and cancellations: two clickable buttons to the "modificar pedido" page
+    if (root.dataset.change) {
+      need(230);
+      y += 40;
+      var bx = M, bw = PW - 2 * M, bh = 190;
+      g.fillStyle = SOFT; roundRect(g, bx, y, bw, bh, 28); g.fill();
+      font('700', 30); text('¿Querés modificar o cancelar tu pedido?', bx + 40, y + 58);
+      font('400', 24); text('Escribinos por WhatsApp al ' + root.dataset.phone + ' o tocá un botón:', bx + 40, y + 98, MUTED);
+      var cv0 = pages[pages.length - 1], by = y + 120, bth = 50;
+      [['Modificar pedido', 'modificar', RED, '#fff'], ['Cancelar pedido', 'cancelar', '#fff', RED]].forEach(function (b, i) {
+        font('700', 24); var tw = g.measureText(b[0]).width + 64, x0 = bx + 40 + i * 300;
+        g.fillStyle = b[2]; roundRect(g, x0, by, tw, bth, 25); g.fill();
+        if (i) { g.strokeStyle = RED; g.lineWidth = 3; roundRect(g, x0, by, tw, bth, 25); g.stroke(); }
+        text(b[0], x0 + tw / 2, by + 34, b[3], 'center');
+        cv0.links.push({ x: x0, y: by, w: tw, h: bth, uri: changeUrl(r, f.name, b[1]) });
+      });
+      y += bh;
+    }
+
     // footer on every page
     pages.forEach(function (cv, i) {
       g = cv.getContext('2d');
@@ -304,22 +347,35 @@ document.addEventListener('DOMContentLoaded', function () {
     var enc = new TextEncoder(), parts = [], offs = [], len = 0, W = 595.28, H = 841.89, n = canvases.length;
     function put(x) { var b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; }
     function obj(k, body) { offs[k] = len; put(k + ' 0 obj\n'); body.forEach(put); put('\nendobj\n'); }
+    function str(s) { return '(' + String(s).replace(/[\\()]/g, '\\$&') + ')'; }
+    // object numbers: 1 catalog, 2 page tree, then per page: page, image, contents, one per link
+    var next = 3, plan = canvases.map(function (cv) {
+      return { page: next++, img: next++, cs: next++, links: (cv.links || []).map(function () { return next++; }) };
+    });
     put(new Uint8Array([37, 80, 68, 70, 45, 49, 46, 52, 10, 37, 226, 227, 207, 211, 10]));   // %PDF-1.4 + binary marker
-    var kids = []; for (var i = 0; i < n; i++) kids.push((3 + 3 * i) + ' 0 R');
     obj(1, ['<< /Type /Catalog /Pages 2 0 R >>']);
-    obj(2, ['<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + n + ' >>']);
+    obj(2, ['<< /Type /Pages /Kids [' + plan.map(function (p) { return p.page + ' 0 R'; }).join(' ') + '] /Count ' + n + ' >>']);
     canvases.forEach(function (cv, i) {
+      var P = plan[i], s = W / cv.width;
       var b64 = cv.toDataURL('image/jpeg', 0.9).split(',')[1], bin = atob(b64), data = new Uint8Array(bin.length);
       for (var j = 0; j < bin.length; j++) data[j] = bin.charCodeAt(j);
-      var p = 3 + 3 * i, cs = 'q ' + W + ' 0 0 ' + H + ' 0 0 cm /Im' + i + ' Do Q';
-      obj(p, ['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /XObject << /Im' + i + ' ' + (p + 1) + ' 0 R >> >> /Contents ' + (p + 2) + ' 0 R >>']);
-      obj(p + 1, ['<< /Type /XObject /Subtype /Image /Width ' + cv.width + ' /Height ' + cv.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + data.length + ' >>\nstream\n', data, '\nendstream']);
-      obj(p + 2, ['<< /Length ' + cs.length + ' >>\nstream\n' + cs + '\nendstream']);
+      var cs = 'q ' + W + ' 0 0 ' + H + ' 0 0 cm /Im' + i + ' Do Q';
+      var annots = P.links.length ? ' /Annots [' + P.links.map(function (k) { return k + ' 0 R'; }).join(' ') + ']' : '';
+      obj(P.page, ['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /XObject << /Im' + i + ' ' + P.img + ' 0 R >> >> /Contents ' + P.cs + ' 0 R' + annots + ' >>']);
+      obj(P.img, ['<< /Type /XObject /Subtype /Image /Width ' + cv.width + ' /Height ' + cv.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + data.length + ' >>\nstream\n', data, '\nendstream']);
+      obj(P.cs, ['<< /Length ' + cs.length + ' >>\nstream\n' + cs + '\nendstream']);
+      (cv.links || []).forEach(function (L, j) {   // canvas pixels (top-left origin) to PDF points (bottom-left)
+        var rect = [L.x * s, H - (L.y + L.h) * s, (L.x + L.w) * s, H - L.y * s].map(function (v) { return v.toFixed(2); }).join(' ');
+        obj(P.links[j], ['<< /Type /Annot /Subtype /Link /Rect [' + rect + '] /Border [0 0 0] /A << /S /URI /URI ' + str(L.uri) + ' >> >>']);
+      });
     });
-    var xref = len, size = 3 + 3 * n, x = 'xref\n0 ' + size + '\n0000000000 65535 f \n';
+    var xref = len, size = next, x = 'xref\n0 ' + size + '\n0000000000 65535 f \n';
     for (var k = 1; k < size; k++) x += String(offs[k]).padStart(10, '0') + ' 00000 n \n';
     put(x + 'trailer\n<< /Size ' + size + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
     return new Blob(parts, { type: 'application/pdf' });
+  }
+  function changeUrl(r, name, action) {
+    return root.dataset.change + '?pedido=' + encodeURIComponent(r) + '&nombre=' + encodeURIComponent(name) + '&accion=' + action;
   }
 
   // Everything below runs synchronously inside the click, so the browser still allows the download, the
@@ -385,28 +441,61 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!valid()) return;
     var btn = this; if (btn.disabled) return;
     btn.disabled = true;
-    var p = makePdf(), msg = message(lines(), info(), p.ref);
+    var ls = lines(), o = info(), p = makePdf(), msg = message(ls, o, p.ref);
     var url = 'https://wa.me/' + root.dataset.wa + '?text=' + encodeURIComponent(msg);
-    download(p);
     // Computer: WhatsApp opens in a new tab right away (this page keeps sending the email).
-    // Phone: opening WhatsApp puts the browser in the background, so wait until the email has gone.
+    // Phone: opening WhatsApp would leave this page, so the confirmation has a button for it instead.
     var phone = window.matchMedia('(pointer: coarse)').matches;
     var w = phone ? null : window.open(url, '_blank');   // no 'noopener' here: with it, open() returns null
     if (w) w.opener = null;
     say('sending');
     send(p, msg).then(function (ok) {
-      say(ok ? 'ok' : 'okNoMail');
-      if (!w) location.href = url;
-      setTimeout(function () { btn.disabled = false; }, 8000);   // no double orders by accident
+      showDone({ p: p, ls: ls, o: o, url: url, mailed: ok, phone: phone || !w });
+      C.save([]);   // the order is sent: start a fresh cart
+      btn.disabled = false; status.hidden = true;
     });
   });
-  document.getElementById('sc-send-pdf').addEventListener('click', function () {
-    if (!valid()) return;
-    var p = makePdf(), file = new File([p.blob], p.name, { type: 'application/pdf' });
-    var phone = window.matchMedia('(pointer: coarse)').matches;
-    if (phone && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: 'Pedido Sé Café ' + p.ref }).catch(function () {});
-    else download(p);
-  });
+
+  // ---------- Confirmation ----------
+  function showDone(d) {
+    DONE = true;
+    var $ = function (id) { return document.getElementById(id); };
+    $('sc-cart-full').hidden = true; $('sc-cart-empty').hidden = true;
+    root.querySelectorAll(':scope > .sc-h2, :scope > .sc-lead').forEach(function (e) { e.hidden = true; });
+    $('sc-done-ref').textContent = d.p.ref;
+    $('sc-done-title').textContent = $('sc-done-title').dataset.tpl.replace('%s', d.o.name.split(' ')[0]);
+    $('sc-done-text').textContent = d.mailed ? $('sc-done-text').dataset.ok : $('sc-done-text').dataset.noMail;
+    $('sc-done-step').textContent = d.phone ? $('sc-done-step').dataset.phone : $('sc-done-step').dataset.computer;
+    var list = $('sc-done-list'); list.innerHTML = '';
+    d.ls.forEach(function (l) {
+      var li = el('li');
+      var n = el('span', 'sc-done-name'); n.append(el('b', null, l.x.qty + ' × ' + l.p.name));
+      if (l.o) n.append(el('span', 'sc-cart-opt', l.o.label));
+      if ((l.x.notes || '').trim()) n.append(el('i', 'sc-done-note', l.x.notes.trim()));
+      li.append(n, el('span', 'sc-done-sub', l.sub != null ? C.money(l.sub) : T.tbc));
+      list.append(li);
+    });
+    var t = totals(d.ls);
+    $('sc-done-total').textContent = C.money(t.total) + (t.tbc ? ' +' : '');
+    var info = $('sc-done-info'); info.innerHTML = '';
+    var labels = { date: '{{ i18n "sc_f_date" }}', delivery: '{{ i18n "sc_f_delivery" }}' };
+    var dl = new Date(d.o.date + 'T12:00').toLocaleDateString(root.dataset.lang === 'es' ? 'es-CR' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' });
+    [[labels.date, dl], [labels.delivery, (form.querySelector('[name=delivery]:checked') || {}).parentElement.textContent.trim()]].forEach(function (kv) {
+      info.append(el('dt', null, kv[0]), el('dd', null, kv[1]));
+    });
+    var wa = $('sc-done-wa');
+    wa.href = d.url; wa.textContent = d.phone ? wa.dataset.phone : wa.dataset.computer;
+    wa.className = 'sc-btn sc-btn-lg ' + (d.phone ? 'sc-btn-primary' : '');
+    $('sc-done-pdf').className = 'sc-btn sc-btn-lg ' + (d.phone ? '' : 'sc-btn-primary');
+    $('sc-done-pdf').onclick = function () { download(d.p); };
+    if (root.dataset.change) {
+      $('sc-done-edit').href = changeUrl(d.p.ref, d.o.name, 'modificar');
+      $('sc-done-cancel').href = changeUrl(d.p.ref, d.o.name, 'cancelar');
+    } else $('sc-done-edit').parentElement.querySelectorAll('a').forEach(function (a) { a.remove(); });
+    $('sc-cart-done').hidden = false;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    $('sc-cart-done').focus({ preventScroll: true });
+  }
 
   var clr = document.getElementById('sc-cart-clear'), clrText = clr.textContent, armed = false;
   clr.addEventListener('click', function () {

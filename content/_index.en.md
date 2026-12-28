@@ -16,7 +16,7 @@ sections:
       items: ["Santa suit", "Vanilla cookies", "Brownies"]
       buttons:
         - text: "Order a special"
-          url: /en/orders/#formulario
+          url: /en/catalogue/#formulario
         - text: "See gifts"
           url: /en/catalogue/#gifts
     design:
@@ -34,7 +34,7 @@ sections:
         - text: "See the catalogue"
           url: /en/catalogue/
         - text: "Place an order"
-          url: /en/orders/
+          url: /en/catalogue/#pedidos-personalizados
 
   - block: sc-text
     content:

@@ -16,7 +16,7 @@ sections:
       items: ["Traje de Santa", "Galletas de vainilla", "Brownies"]
       buttons:
         - text: "Pedir un especial"
-          url: /pedidos/#formulario
+          url: /catalogo/#formulario
         - text: "Ver regalos"
           url: /catalogo/#regalos
     design:
@@ -34,7 +34,7 @@ sections:
         - text: "Ver el catálogo"
           url: /catalogo/
         - text: "Hacer un pedido"
-          url: /pedidos/
+          url: /catalogo/#pedidos-personalizados
 
   - block: sc-text
     content:

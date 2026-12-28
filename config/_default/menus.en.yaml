@@ -5,9 +5,6 @@ main:
   - name: Catalogue
     url: '/en/catalogue/'
     weight: 20
-  - name: Custom orders
-    url: '/en/orders/'
-    weight: 30
   - name: About
     url: '/en/about/'
     weight: 40

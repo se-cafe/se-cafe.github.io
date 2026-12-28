@@ -34,7 +34,7 @@ hugoblox:
     cta:
       enable: true
       text: "Hacer un pedido"
-      url: "/pedidos/#formulario"
+      url: "/catalogo/#formulario"
 
   footer:
     style: minimal

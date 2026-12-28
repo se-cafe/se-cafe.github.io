@@ -2,6 +2,7 @@
      content.featured: true shows only items marked featured, in one grid (home page);
      otherwise every category gets its own heading and grid (Catálogo page).
      content.link: optional {text, url} button under the grid.
+     content.chips_extra: optional extra {text, url} chips after the category chips (e.g. a link to a later section).
      Each card is given its Spanish twin (same position in data/products.yaml) for the cart options. */}}
 {{ $c := .wcBlock.content | default dict }}
 {{ $cats := (partial "sc/data.html" "products").categories }}
@@ -19,6 +20,7 @@
     {{ if gt (len $cats) 1 }}
     <nav class="sc-chips" aria-label="{{ i18n "sc_categories" }}">
       {{ range $cats }}<a href="#{{ .name | anchorize }}">{{ .name }}</a>{{ end }}
+      {{ range $c.chips_extra }}<a href="{{ .url }}">{{ .text }}</a>{{ end }}
     </nav>
     {{ end }}
     {{ range $ci, $cat := $cats }}

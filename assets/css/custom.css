@@ -557,3 +557,43 @@ section.sc-band > .home-section-bg {
 .sc-cart-status[hidden] { display: none; }
 #sc-mail-form, iframe[name="sc-mail-frame"] { display: none; }
 .sc-hp { position: absolute !important; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+/* Order confirmation (replaces the cart after "Enviar pedido") */
+.sc-cart-done { max-width: 38rem; margin: 0 auto; text-align: center; outline: none; animation: sc-pop .3s ease-out; }
+.sc-cart-done[hidden] { display: none; }
+.sc-done-icon { width: 4.5rem; height: 4.5rem; margin: 0 auto 1rem; display: grid; place-items: center; background: var(--sc-accent); border-radius: 58% 42% 52% 48% / 46% 56% 44% 54%; box-shadow: 0 12px 30px color-mix(in srgb, var(--sc-accent) 35%, transparent); }
+.sc-done-icon svg { width: 2.3rem; height: 2.3rem; stroke: var(--sc-accent-ink); stroke-width: 2.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.sc-cart-done .sc-h2 { margin-top: .3rem; }
+.sc-done-text { font-size: 1.1rem; color: var(--sc-ink); margin: 1rem 0 .4rem; }
+.sc-done-step { color: var(--sc-muted); margin: 0 0 1.5rem; }
+.sc-done-card { text-align: left; background: var(--sc-surface); border: 1px solid var(--sc-line); border-radius: 1.4rem; padding: 1.25rem 1.4rem; box-shadow: 0 18px 40px rgba(0, 0, 0, .06); }
+.sc-done-list { list-style: none; margin: 0; padding: 0; }
+.sc-done-list li { display: flex; justify-content: space-between; gap: 1rem; padding: .65rem 0; border-bottom: 1px dashed var(--sc-line); }
+.sc-done-name { display: flex; flex-direction: column; min-width: 0; color: var(--sc-ink); }
+.sc-done-name .sc-cart-opt { display: inline; }
+.sc-done-note { color: var(--sc-muted); font-size: .88rem; }
+.sc-done-sub { font-weight: 800; color: var(--sc-accent); white-space: nowrap; }
+.sc-done-total { display: flex; justify-content: space-between; align-items: baseline; padding-top: .9rem; color: var(--sc-ink); font-weight: 700; }
+.sc-done-total strong { font-family: var(--hb-font-heading), Georgia, serif; font-size: 1.6rem; color: var(--sc-accent); }
+.sc-done-info { display: grid; grid-template-columns: auto 1fr; gap: .3rem 1rem; margin: 1rem 0 0; padding-top: .9rem; border-top: 1px solid var(--sc-line); font-size: .92rem; }
+.sc-done-info dt { color: var(--sc-muted); font-weight: 700; }
+.sc-done-info dd { margin: 0; color: var(--sc-ink); }
+.sc-done-info dd::first-letter { text-transform: uppercase; }
+.sc-done-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-top: 1.5rem; }
+.sc-done-actions .sc-btn { display: inline-flex; align-items: center; gap: .5rem; }
+.sc-done-actions svg { width: 1.2rem; height: 1.2rem; stroke: currentColor; stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 640px) { .sc-done-actions { flex-direction: column; } .sc-done-actions .sc-btn { justify-content: center; } .sc-done-card { padding: 1rem; } }
+
+/* Change or cancel an order (blocks/sc-change) and the note on the cart confirmation */
+.sc-change-form { max-width: 40rem; margin: 2rem auto 0; display: flex; flex-direction: column; gap: 1.1rem; }
+.sc-choice { display: grid; gap: .6rem; margin-top: .35rem; }
+@media (min-width: 640px) { .sc-choice { grid-template-columns: 1fr 1fr; } }
+.sc-choice label { display: flex; gap: .7rem; align-items: flex-start; padding: .9rem 1rem; border: 1.5px solid var(--sc-line); border-radius: 1rem; cursor: pointer; background: var(--sc-bg); }
+.sc-choice label:has(input:checked) { border-color: var(--sc-accent); background: color-mix(in srgb, var(--sc-accent) 7%, transparent); }
+.sc-choice input { accent-color: var(--sc-accent); width: 1.1rem; height: 1.1rem; margin-top: .2rem; }
+.sc-choice span { display: flex; flex-direction: column; gap: .15rem; color: var(--sc-ink); }
+.sc-choice small { color: var(--sc-muted); font-size: .85rem; }
+.sc-change-form .sc-buttons-center { margin-top: .25rem; }
+.sc-change-form .sc-form-hint { margin: 0; text-align: center; }
+.sc-done-change { margin: 1.5rem auto 0; max-width: 32rem; font-size: .92rem; color: var(--sc-muted); }
+.sc-done-change a { color: var(--sc-accent); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
