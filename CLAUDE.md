@@ -63,7 +63,10 @@ hugo --gc --minify
   are PDF link annotations. "Enviar pedido" emails the order with the PDF to the shop, opens wa.me with the text
   (a wa.me link cannot carry a file; on a computer in a new tab at once, on a phone through a button), and swaps
   the cart for a confirmation (#sc-cart-done) with the order summary and a "Descargar el pedido (PDF)" button; the
-  cart is then emptied. Changes and cancellations: `content/modificar-pedido/` (block `sc-change`, not in the menu)
+  cart is then emptied. Orders per delivery date are capped: `sc/date-limit.html` (`window.SCDates`, used by the
+  cart and the custom-order form) asks the Apps Script `?accion=fechas` for the full dates and refuses them; the
+  maximum (default 7) and per-date overrides (0 closes a day) are in the "Configuración" tab of the orders Google
+  Sheet, not in the site; rows with Estado "Cancelado" do not count. Changes and cancellations: `content/modificar-pedido/` (block `sc-change`, not in the menu)
   takes `?pedido=&nombre=&accion=modificar|cancelar` and writes a WhatsApp message; the PDF and the confirmation
   link to it. The email goes
   through `apps_script/Code.gs`, a Google Apps Script web app in the shop's Google account (setup in

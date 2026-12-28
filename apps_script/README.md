@@ -31,6 +31,22 @@ Hacerlo con la cuenta de Google de Leida (la que va a enviar y recibir los corre
 
 Para comprobar que está activo, abrir la URL `/exec` en el navegador: dice "Sé Café: recepción de pedidos activa."
 
+## Máximo de pedidos por fecha
+
+El programa cuenta los pedidos de cada fecha de entrega, y el sitio no deja escoger una fecha que ya tiene el
+máximo (en el carrito y en el formulario de pedidos personalizados aparece "Ya tenemos el máximo de pedidos
+para esa fecha"). Todo se cambia en la hoja **Pedidos Sé Café**, pestaña **Configuración** (se crea sola), sin
+tocar el código ni el sitio:
+
+- **B1**: el máximo de pedidos por fecha (7 al empezar).
+- Desde la fila 4: fechas con otro máximo, la fecha en la columna A (`2027-02-14`) y el máximo en la B.
+  Un **0** cierra ese día (por ejemplo, vacaciones).
+- Si un pedido se cancela, escribir **Cancelado** en la columna **Estado** de su fila: libera el campo.
+
+Cuentan solo los pedidos que llegan desde que se instaló esta versión (tienen la columna "Fecha (AAAA-MM-DD)").
+Si dos personas piden el último campo al mismo tiempo, el segundo pedido igual llega, con "FECHA LLENA" en el
+asunto del correo y en la columna Estado, para que Leida decida.
+
 ## Si se cambia `Code.gs`
 
 Pegar la versión nueva, guardar, y en **Implementar** › **Administrar implementaciones** › lápiz ›

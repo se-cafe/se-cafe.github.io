@@ -59,6 +59,7 @@
   <p class="sc-form-error" role="alert" hidden>{{ i18n "sc_f_error" }}</p>
   <div class="sc-buttons sc-buttons-center"><button class="sc-btn sc-btn-primary sc-btn-lg" type="submit">{{ i18n "sc_f_send" }}</button></div>
 </form>
+{{ partial "sc/date-limit.html" . }}
 <script>
 (function () {
   var form = document.getElementById('sc-order-form');
@@ -71,6 +72,8 @@
   var qs = new URLSearchParams(location.search);
   if (qs.get('producto')) form.elements.producto.value = qs.get('producto');
   if (qs.get('tematica')) form.elements.tematica.value = qs.get('tematica');
+  // Dates that already have the maximum of orders are refused (sc/date-limit.html).
+  if (window.SCDates) window.SCDates.watch(date);
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();

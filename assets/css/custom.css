@@ -609,6 +609,8 @@ section.sc-band > .home-section-bg {
 .sc-invoice { display: grid; gap: 1rem; padding: 1rem; border-radius: 1rem; background: color-mix(in srgb, var(--sc-accent) 6%, transparent); border: 1px dashed var(--sc-line); }
 .sc-invoice[hidden] { display: none; }
 .sc-field-hint { display: block; margin-top: .3rem; color: var(--sc-muted); font-size: .82rem; }
+.sc-field-hint.sc-date-full { color: #c62828; font-weight: 700; }
+.dark .sc-field-hint.sc-date-full { color: #ff8a80; }
 
 /* ---------- Seasonal banners beyond Christmas (sc-banner style: valentin | madre | padre | nino) ---------- */
 .sc-banner[hidden] { display: none; }

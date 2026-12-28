@@ -89,7 +89,7 @@
           <label for="sc-c-notes">{{ i18n "sc_general_notes" }}</label>
           <textarea id="sc-c-notes" name="notes" rows="3" placeholder="{{ i18n "sc_general_notes_ph" }}"></textarea>
         </div>
-        <p class="sc-form-error" id="sc-cart-error" hidden data-missing="{{ i18n "sc_f_error" }}" data-phone="{{ i18n "sc_f_phone_error" }}" data-email="{{ i18n "sc_f_email_error" }}" data-cedula="{{ i18n "sc_f_cedula_error" }}">{{ i18n "sc_f_error" }}</p>
+        <p class="sc-form-error" id="sc-cart-error" hidden data-missing="{{ i18n "sc_f_error" }}" data-phone="{{ i18n "sc_f_phone_error" }}" data-email="{{ i18n "sc_f_email_error" }}" data-cedula="{{ i18n "sc_f_cedula_error" }}" data-full="{{ i18n "sc_date_full" }}">{{ i18n "sc_f_error" }}</p>
         <button class="sc-btn sc-btn-primary sc-btn-lg sc-btn-block" type="button" id="sc-send-wa">{{ i18n "sc_c_send" }}</button>
         <input type="text" id="sc-c-website" class="sc-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
         <p class="sc-cart-status" id="sc-cart-status" role="status" hidden data-sending="{{ i18n "sc_c_sending" }}"></p>
@@ -133,6 +133,7 @@
 </form>
 <iframe name="sc-mail-frame" title="" hidden></iframe>
 {{ end }}{{ end }}
+{{ partial "sc/date-limit.html" . }}
 <script type="application/json" id="sc-cart-data">{{ $catalog | jsonify | safeJS }}</script>
 <script>
 // Waits for the page to load: window.SCCart is defined by hooks/body-end/sc-cart.html, after this block.
@@ -212,12 +213,15 @@ document.addEventListener('DOMContentLoaded', function () {
   // ---------- Customer details (kept in the browser too) ----------
   var date = document.getElementById('sc-c-date');
   var d0 = new Date(); date.min = new Date(d0.getTime() - d0.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  // Dates that already have the maximum of orders (sc/date-limit.html; the maximum is in the orders spreadsheet).
+  var DATES = window.SCDates || { isFull: function () { return false; }, watch: function () { return function () {}; } };
   try {
     var saved = JSON.parse(localStorage.getItem(INFO) || '{}');
     ['name', 'phone', 'email', 'date', 'notes', 'cedula', 'fe_email'].forEach(function (k) { if (saved[k]) form.elements[k].value = saved[k]; });
     if (saved.factura) form.querySelector('[name=factura][value=si]').checked = true;
     if (saved.delivery) form.querySelectorAll('[name=delivery]').forEach(function (r) { r.checked = r.value === saved.delivery; });
   } catch (e) {}
+  DATES.watch(date);
   function info() {
     var d = form.querySelector('[name=delivery]:checked');
     return { name: form.elements.name.value.trim(), phone: form.elements.phone.value.trim(), email: form.elements.email.value.trim(),
@@ -241,11 +245,11 @@ document.addEventListener('DOMContentLoaded', function () {
   function cedulaOk(s) { return /^[\d\s-]+$/.test(s) && /^\d{9,12}$/.test(s.replace(/\D/g, '')); }
   function valid() {
     var f = info(), e = form.elements;
-    var bad = !f.name ? e.name : !phoneOk(f.phone) ? e.phone : !emailOk(f.email) ? e.email : !f.date ? date : !f.delivery ? form.querySelector('[name=delivery]')
+    var bad = !f.name ? e.name : !phoneOk(f.phone) ? e.phone : !emailOk(f.email) ? e.email : !f.date || DATES.isFull(f.date) ? date : !f.delivery ? form.querySelector('[name=delivery]')
       : f.factura && !cedulaOk(f.cedula) ? e.cedula : f.factura && !(f.fe_email && emailOk(f.fe_email)) ? e.fe_email : null;
     [e.phone, e.email, e.cedula, e.fe_email].forEach(function (x) { x.classList.toggle('sc-invalid', x === bad); });
     var err = document.getElementById('sc-cart-error');
-    err.textContent = bad === e.phone && f.phone ? err.dataset.phone : bad === e.cedula && f.cedula ? err.dataset.cedula
+    err.textContent = bad === date && f.date ? err.dataset.full : bad === e.phone && f.phone ? err.dataset.phone : bad === e.cedula && f.cedula ? err.dataset.cedula
       : (bad === e.email || bad === e.fe_email) && (bad.value.trim()) ? err.dataset.email : err.dataset.missing;
     err.hidden = !bad;
     if (bad) bad.focus();
@@ -455,7 +459,7 @@ document.addEventListener('DOMContentLoaded', function () {
       fr.readAsDataURL(p.blob);
     }).then(function (b64) {
       var body = JSON.stringify({
-        ref: p.ref, name: o.name, phone: o.phone, email: o.email, factura: o.factura, cedula: o.factura ? o.cedula : '', fe_email: o.factura ? o.fe_email : '', date: dateEs(o.date), delivery: o.delivery, notes: o.notes,
+        ref: p.ref, name: o.name, phone: o.phone, email: o.email, factura: o.factura, cedula: o.factura ? o.cedula : '', fe_email: o.factura ? o.fe_email : '', date: dateEs(o.date), fecha: o.date, delivery: o.delivery, notes: o.notes,
         total: moneyEs(t.total) + (t.tbc ? ' + productos con precio a confirmar' : ''),
         items: ls.map(function (l) {
           return { qty: l.x.qty, name: l.p.name_es, option: l.o ? l.o.label_es : '', notes: (l.x.notes || '').trim(),

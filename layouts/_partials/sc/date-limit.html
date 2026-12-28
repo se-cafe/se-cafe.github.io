@@ -1,0 +1,39 @@
+{{/* Orders per delivery date. Defines window.SCDates, used by the cart (block sc-cart) and the custom-order
+     form (sc/order-form.html): it asks the Apps Script web app (data/shop.yaml order_endpoint,
+     apps_script/Code.gs, ?accion=fechas) which dates already have the maximum of orders, and a watched date
+     input then shows a message under it and is invalid while such a date is chosen. The maximum itself is in the
+     "Configuración" tab of the orders spreadsheet, not here. Without an endpoint, or if the request fails, every
+     date is allowed. Safe to include more than once on a page. */}}
+{{ with hugo.Data.shop.order_endpoint }}
+<script>
+window.SCDates = window.SCDates || (function () {
+  var URL_ = '{{ . }}', MSG = '{{ i18n "sc_date_full" }}', full = {};
+  function load() {
+    if (!window.fetch) return Promise.resolve();
+    return fetch(URL_ + '?accion=fechas', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d && d.full) { full = {}; d.full.forEach(function (k) { full[k] = true; }); } })
+      .catch(function () {});
+  }
+  var first = load();
+  function isFull(s) { return !!(s && full[s]); }
+  // Shows the message under the input while its date is full; the date is checked again on each change.
+  function watch(input) {
+    var note = document.createElement('small');
+    note.className = 'sc-field-hint sc-date-full'; note.textContent = MSG; note.hidden = true;
+    note.setAttribute('role', 'alert');
+    input.insertAdjacentElement('afterend', note);
+    function check() {
+      var bad = isFull(input.value);
+      note.hidden = !bad;
+      input.classList.toggle('sc-invalid', bad);
+      input.setCustomValidity(bad ? MSG : '');
+    }
+    input.addEventListener('change', function () { check(); if (input.value) load().then(check); });
+    first.then(check);
+    return check;
+  }
+  return { isFull: isFull, watch: watch, message: MSG };
+})();
+</script>
+{{ end }}
