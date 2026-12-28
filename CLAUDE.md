@@ -52,10 +52,12 @@ hugo --gc --minify
   (`content/carrito/`, block `sc-cart`) recomputes totals from `sc/cart-catalog.html`, sends a Spanish wa.me
   message, and builds the order PDF in the browser: drawn on A4 canvases and wrapped as JPEG pages by a small
   PDF writer in the block (no library), so all text is an image. "Enviar pedido" emails the order with the PDF
-  attached to `order_email` in `data/shop.yaml` through FormSubmit (formsubmit.co: a hidden multipart form
-  posted into a hidden iframe, `_captcha` off, `_honey` honeypot; the first submission only triggers
-  FormSubmit's confirmation email to that address, and its random-string alias can then replace the address),
-  downloads the PDF, and opens wa.me with the text (a wa.me link cannot carry a file).
+  to the shop, downloads the PDF, and opens wa.me with the text (a wa.me link cannot carry a file). The email goes
+  through `apps_script/Code.gs`, a Google Apps Script web app in the shop's Google account (setup in
+  `apps_script/README.md`; its `/exec` address goes in `order_endpoint` in `data/shop.yaml`), which also logs
+  each order in a Google Sheet. The site posts JSON as text/plain with `mode: no-cors`, so it cannot read the
+  reply; on phones it waits for the request before opening WhatsApp. While `order_endpoint` is empty, the
+  fallback is FormSubmit to `order_email` (hidden multipart form into a hidden iframe).
 - Header: frosted translucent bar, pill-shaped menu links, and on phones a floating rounded menu card
   (style taken from leeannvidal/personal_website `navbar_debug.css`). Phone rules are in the "Phone layout"
   part of `custom.css` (header CTA hidden below 1024px, as the menu card has it).

@@ -1,9 +1,10 @@
 {{/* Cart page (content/carrito/). Shows the cart kept in the browser by hooks/body-end/sc-cart.html, lets the
      visitor change quantities and notes, computes the total from data/products.yaml (sc/cart-catalog.html), and
      collects name, date and delivery. "Enviar pedido" does three things, all in Spanish for the shop:
-       1. emails the order with its PDF attached to the shop (data/shop.yaml order_email) through FormSubmit
-          (formsubmit.co, no account: the hidden multipart form below posts into a hidden iframe; the first order
-          ever sent makes FormSubmit email the shop a link to confirm the address, and orders arrive after that);
+       1. emails the order with its PDF attached to the shop: posted as JSON to the shop's Google Apps Script web
+          app (data/shop.yaml order_endpoint; the script is apps_script/Code.gs, which also logs the order in a
+          Google Sheet). If order_endpoint is empty, it falls back to FormSubmit (order_email): a hidden
+          multipart form posted into a hidden iframe;
        2. downloads the PDF for the customer (the PDF is drawn on canvases and wrapped by a small PDF writer here);
        3. opens wa.me with the order written out (a wa.me link can carry text only, not a file).
      The second button downloads the PDF again (or opens the share sheet on a phone).
@@ -15,7 +16,7 @@
 {{ $catPage := site.GetPage "/catalogo" }}
 <div class="sc-wrap not-prose sc-cartpage" id="sc-cartpage"
   data-wa="{{ hugo.Data.shop.whatsapp }}" data-phone="{{ hugo.Data.shop.phone }}" data-ig="{{ hugo.Data.shop.instagram_handle }}"
-  data-logo="{{ $logo }}" data-lang="{{ site.Language.Lang }}">
+  data-logo="{{ $logo }}" data-lang="{{ site.Language.Lang }}" data-endpoint="{{ hugo.Data.shop.order_endpoint }}">
   {{ with $c.title }}<h2 class="sc-h2">{{ . }}</h2>{{ end }}
   {{ with $c.text }}<div class="sc-lead">{{ . | markdownify }}</div>{{ end }}
 
@@ -64,14 +65,15 @@
         <p class="sc-form-error" id="sc-cart-error" hidden>{{ i18n "sc_f_error" }}</p>
         <button class="sc-btn sc-btn-primary sc-btn-lg sc-btn-block" type="button" id="sc-send-wa">{{ i18n "sc_c_send" }}</button>
         <button class="sc-btn sc-btn-lg sc-btn-block" type="button" id="sc-send-pdf">{{ i18n "sc_c_pdf" }}</button>
-        <p class="sc-cart-status" id="sc-cart-status" role="status" hidden data-ok="{{ i18n "sc_c_done" }}" data-ok-no-mail="{{ i18n "sc_c_done_nomail" }}"></p>
+        <input type="text" id="sc-c-website" class="sc-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <p class="sc-cart-status" id="sc-cart-status" role="status" hidden data-sending="{{ i18n "sc_c_sending" }}" data-ok="{{ i18n "sc_c_done" }}" data-ok-no-mail="{{ i18n "sc_c_done_nomail" }}"></p>
         <p class="sc-note">{{ i18n "sc_c_pdf_hint" }}</p>
         <button class="sc-link-btn" type="button" id="sc-cart-clear" data-again="{{ i18n "sc_clear_again" }}">{{ i18n "sc_clear" }}</button>
       </form>
     </aside>
   </div>
 </div>
-{{ with hugo.Data.shop.order_email }}
+{{ if not hugo.Data.shop.order_endpoint }}{{ with hugo.Data.shop.order_email }}
 <form id="sc-mail-form" action="https://formsubmit.co/{{ . }}" method="POST" enctype="multipart/form-data" target="sc-mail-frame" hidden>
   <input type="hidden" name="_subject" value="">
   <input type="hidden" name="_template" value="table">
@@ -82,7 +84,7 @@
   <input type="file" name="attachment" accept="application/pdf">
 </form>
 <iframe name="sc-mail-frame" title="" hidden></iframe>
-{{ end }}
+{{ end }}{{ end }}
 <script type="application/json" id="sc-cart-data">{{ $catalog | jsonify | safeJS }}</script>
 <script>
 // Waits for the page to load: window.SCCart is defined by hooks/body-end/sc-cart.html, after this block.
@@ -330,7 +332,37 @@ document.addEventListener('DOMContentLoaded', function () {
     var a = document.createElement('a'); a.href = URL.createObjectURL(p.blob); a.download = p.name;
     document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
   }
-  function mail(p, msg) {
+  // Email to the shop: Apps Script (JSON with the PDF in base64) or, without an endpoint, FormSubmit.
+  // Resolves when the request is done (true), or false if it could not be sent.
+  function send(p, msg) {
+    if (root.dataset.endpoint) return sendScript(p, msg);
+    return Promise.resolve(sendForm(p, msg));
+  }
+  function sendScript(p, msg) {
+    var o = info(), ls = lines(), t = totals(ls);
+    var req = new Promise(function (res) {
+      var fr = new FileReader();
+      fr.onload = function () { res(String(fr.result).split(',')[1] || ''); };
+      fr.onerror = function () { res(''); };
+      fr.readAsDataURL(p.blob);
+    }).then(function (b64) {
+      var body = JSON.stringify({
+        ref: p.ref, name: o.name, date: dateEs(o.date), delivery: o.delivery, notes: o.notes,
+        total: moneyEs(t.total) + (t.tbc ? ' + productos con precio a confirmar' : ''),
+        items: ls.map(function (l) {
+          return { qty: l.x.qty, name: l.p.name_es, option: l.o ? l.o.label_es : '', notes: (l.x.notes || '').trim(),
+            subtotal: l.sub != null ? moneyEs(l.sub) : 'Precio a confirmar' };
+        }),
+        message: msg, lang: root.dataset.lang, website: document.getElementById('sc-c-website').value,
+        file: p.name, pdf: b64
+      });
+      // text/plain + no-cors: a "simple" request Apps Script accepts; its reply cannot be read here.
+      return fetch(root.dataset.endpoint, { method: 'POST', mode: 'no-cors', body: body });
+    }).then(function () { return true; }, function () { return false; });
+    var late = new Promise(function (res) { setTimeout(function () { res(true); }, 15000); });   // slow network: go on
+    return Promise.race([req, late]);
+  }
+  function sendForm(p, msg) {
     var f = document.getElementById('sc-mail-form'); if (!f) return false;
     var o = info(), t = totals(lines());
     f.elements._subject.value = 'Nuevo pedido ' + p.ref + ' · ' + o.name;
@@ -348,18 +380,25 @@ document.addEventListener('DOMContentLoaded', function () {
     return true;
   }
   var status = document.getElementById('sc-cart-status');
+  function say(key) { status.textContent = status.dataset[key]; status.hidden = false; }
   document.getElementById('sc-send-wa').addEventListener('click', function () {
     if (!valid()) return;
     var btn = this; if (btn.disabled) return;
+    btn.disabled = true;
     var p = makePdf(), msg = message(lines(), info(), p.ref);
     var url = 'https://wa.me/' + root.dataset.wa + '?text=' + encodeURIComponent(msg);
-    var mailed = mail(p, msg);
     download(p);
-    var w = window.open(url, '_blank', 'noopener');
-    if (!w) setTimeout(function () { location.href = url; }, 1500);   // pop-up blocked: open WhatsApp here
-    status.textContent = mailed ? status.dataset.ok : status.dataset.okNoMail;
-    status.hidden = false;
-    btn.disabled = true; setTimeout(function () { btn.disabled = false; }, 8000);   // no double orders by accident
+    // Computer: WhatsApp opens in a new tab right away (this page keeps sending the email).
+    // Phone: opening WhatsApp puts the browser in the background, so wait until the email has gone.
+    var phone = window.matchMedia('(pointer: coarse)').matches;
+    var w = phone ? null : window.open(url, '_blank');   // no 'noopener' here: with it, open() returns null
+    if (w) w.opener = null;
+    say('sending');
+    send(p, msg).then(function (ok) {
+      say(ok ? 'ok' : 'okNoMail');
+      if (!w) location.href = url;
+      setTimeout(function () { btn.disabled = false; }, 8000);   // no double orders by accident
+    });
   });
   document.getElementById('sc-send-pdf').addEventListener('click', function () {
     if (!valid()) return;

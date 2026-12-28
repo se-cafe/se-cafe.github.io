@@ -11,8 +11,12 @@ maps_embed: "https://www.google.com/maps?q=Frailes,+Desamparados,+San+Jos%C3%A9,
 phone: "+506 8404 5619"
 whatsapp: "50684045619"   # international form, no + or spaces
 email: ""
-order_email: "leida.marin.urena@gmail.com"   # cart orders are emailed here with their PDF (FormSubmit); not displayed, but in the cart page source
-                                             # after FormSubmit sends its random-string alias, put the alias here instead
+# Where cart orders go (see apps_script/README.md):
+#   order_endpoint: web app address of apps_script/Code.gs (Google Apps Script in the shop's Google account),
+#                   which emails each order with its PDF and logs it in a Google Sheet;
+#   order_email:    used only while order_endpoint is empty, through FormSubmit (the address is then in the page source).
+order_endpoint: ""
+order_email: "leida.marin.urena@gmail.com"
 
 # How customers get their order (Instagram highlight "Métodos de entrega").
 delivery:
