@@ -1,0 +1,18 @@
+# Theme pack "rojo" (header, footer, Tailwind primary). Block colours: data/palettes.yaml, key "rojo".
+hugoblox:
+  meta: { format: "hugoblox-theme@1", name: "Rojo y blanco", vendor: "se-cafe", version: "1.0.0", license: "MIT" }
+  type: "dual"
+  light:
+    colors: { primary: "#a8102a", secondary: "#1b1b1b", neutral: "stone" }
+    surfaces:
+      background: "#ffffff"
+      foreground: "#1b1b1b"
+      header: { background: "#a8102a", foreground: "#ffffff" }
+      footer: { background: "#fbecec", foreground: "#1b1b1b" }
+  dark:
+    colors: { primary: "#ff6b7d", secondary: "#bfb2b2", neutral: "stone" }
+    surfaces:
+      background: "#141212"
+      foreground: "#f5efef"
+      header: { background: "#6e0b1b", foreground: "#f5efef" }
+      footer: { background: "#141212", foreground: "#f5efef" }

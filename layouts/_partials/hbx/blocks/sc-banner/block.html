@@ -1,0 +1,77 @@
+{{/* Seasonal banner (e.g. "Especiales navideños") for the home page.
+     content:
+       enable: false hides it.            hide_after: "YYYY-MM-DD" hides it from that day (checked in the browser).
+       eyebrow, title, text (Markdown).   items: product names from data/products.yaml shown as small cards.
+       buttons: list of {text, url}.      animation: "snow" (default) or false for no animation.
+     Visitors can pause the animation (remembered in the browser), and it never runs for visitors who
+     ask their device for reduced motion. */}}
+{{ $c := .wcBlock.content | default dict }}
+{{ if ne $c.enable false }}
+{{ $anim := $c.animation | default "snow" }}
+{{ if eq $c.animation false }}{{ $anim = "" }}{{ end }}
+{{ $all := slice }}
+{{ range hugo.Data.products.categories }}{{ range .items }}{{ $all = $all | append . }}{{ end }}{{ end }}
+<div class="sc-banner not-prose{{ with $anim }} sc-anim-{{ . }}{{ end }}" id="sc-banner"{{ with $c.hide_after }} data-hide-after="{{ . }}"{{ end }}>
+  {{ if eq $anim "snow" }}
+  <div class="sc-snow" aria-hidden="true">
+    {{ range $i := seq 28 }}
+      {{ $left := mod (mul $i 37) 100 }}
+      {{ $size := add 6 (mod (mul $i 7) 9) }}
+      {{ $dur := add 7 (mod (mul $i 5) 8) }}
+      {{ $delay := mod (mul $i 3) 11 }}
+      {{ $drift := sub (mod (mul $i 13) 40) 20 }}
+      <span style="left:{{ $left }}%;width:{{ $size }}px;height:{{ $size }}px;animation-duration:{{ $dur }}s;animation-delay:-{{ $delay }}s;--drift:{{ $drift }}px"></span>
+    {{ end }}
+  </div>
+  {{ end }}
+  <div class="sc-banner-inner">
+    <div class="sc-banner-copy">
+      {{ with $c.eyebrow }}<p class="sc-banner-eyebrow">{{ . }}</p>{{ end }}
+      <h2 class="sc-banner-title">
+        {{ if eq $anim "snow" }}<span class="sc-gift" aria-hidden="true">{{ partial "sc/gift.html" . }}</span>{{ end }}
+        {{ $c.title | default "Especiales navideños" }}
+      </h2>
+      {{ with $c.text }}<div class="sc-banner-text">{{ . | markdownify }}</div>{{ end }}
+      {{ with $c.buttons }}
+      <div class="sc-buttons">
+        {{ range $i, $b := . }}<a class="sc-btn {{ if eq $i 0 }}sc-btn-gold{{ else }}sc-btn-ghost{{ end }}" href="{{ $b.url | relURL }}">{{ $b.text }}</a>{{ end }}
+      </div>
+      {{ end }}
+    </div>
+    {{ with $c.items }}
+    <div class="sc-banner-items">
+      {{ range . }}
+        {{ $name := . }}
+        {{ range where $all "name" $name }}
+        <a class="sc-banner-item" href="{{ "/catalogo/" | relURL }}">
+          <div class="sc-banner-img">{{ partial "sc/image.html" (dict "file" (cond (ne .image "") (printf "products/%s" .image) "") "size" "400x400" "alt" .name) }}</div>
+          <div class="sc-banner-item-text"><strong>{{ .name }}</strong>{{ with .price }}<span>{{ . }}</span>{{ end }}</div>
+        </a>
+        {{ end }}
+      {{ end }}
+    </div>
+    {{ end }}
+  </div>
+  {{ if $anim }}
+  <button class="sc-anim-toggle" type="button" aria-pressed="false" title="Pausar la animación">
+    <span class="sc-anim-pause">Pausar animación</span><span class="sc-anim-play">Activar animación</span>
+  </button>
+  {{ end }}
+</div>
+<script>
+(function () {
+  var b = document.getElementById('sc-banner');
+  if (!b) return;
+  var end = b.dataset.hideAfter;
+  if (end && new Date() >= new Date(end + 'T00:00:00')) { b.closest('section').style.display = 'none'; return; }
+  var t = b.querySelector('.sc-anim-toggle');
+  if (!t) return;
+  var set = function (paused) { b.classList.toggle('sc-paused', paused); t.setAttribute('aria-pressed', paused); };
+  set(localStorage.getItem('sc-anim-paused') === '1');
+  t.addEventListener('click', function () {
+    var p = !b.classList.contains('sc-paused');
+    set(p); localStorage.setItem('sc-anim-paused', p ? '1' : '0');
+  });
+})();
+</script>
+{{ end }}

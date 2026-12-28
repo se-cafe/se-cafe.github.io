@@ -4,6 +4,25 @@ title:
 type: landing
 
 sections:
+  # Holiday banner. To remove it: enable: false. To stop the snow and gift animation: animation: false.
+  - block: sc-banner
+    content:
+      enable: true
+      animation: snow
+      hide_after: "2027-01-07"   # hidden automatically from this day
+      eyebrow: "Temporada navideña"
+      title: "Especiales navideños"
+      text: "Regalos artesanales a base de café para compartir estas fiestas. Pedilos con tiempo: ¡las cajas vuelan!"
+      items: ["Traje de Santa", "Galletas de vainilla", "Brownies"]
+      buttons:
+        - text: "Pedir un especial"
+          url: /pedidos/#formulario
+        - text: "Ver regalos"
+          url: /catalogo/#regalos
+    design:
+      spacing:
+        padding: ["0", "0", "0", "0"]
+
   - block: sc-hero
     content:
       logo: "logo-se-cafe.png"

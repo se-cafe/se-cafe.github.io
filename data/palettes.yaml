@@ -1,0 +1,15 @@
+# Colour palettes for the sc-* blocks. The key must match a theme pack in data/themes/<key>.yaml,
+# and the active one is hugoblox.theme.pack in config/_default/params.yaml.
+# Variables: bg (page), surface (cards), soft (alternate bands, chips), ink (text), muted (secondary text),
+# accent (buttons, prices), accent-ink (text on accent), line (borders), ph / ph-ink (photo placeholder),
+# cta-bg / cta-ink (header "Hacer un pedido" button), logo-plate (behind the logo in dark mode).
+
+# C · Rojo y blanco: the Instagram look. Red header, white page, black text.
+rojo:
+  light: { bg: "#ffffff", surface: "#ffffff", soft: "#fbecec", ink: "#1b1b1b", muted: "#5e5e5e", accent: "#a8102a", accent-ink: "#ffffff", line: "#ecdede", ph: "#f6e3e3", ph-ink: "#c78a8a", cta-bg: "#ffffff", cta-ink: "#a8102a", logo-plate: "#ffffff" }
+  dark:  { bg: "#141212", surface: "#1f1b1b", soft: "#281f1f", ink: "#f5efef", muted: "#bfb2b2", accent: "#ff6b7d", accent-ink: "#1b0a0d", line: "#352a2a", ph: "#2c2323", ph-ink: "#8e6c6c", cta-bg: "#ffffff", cta-ink: "#a8102a", logo-plate: "#ffffff" }
+
+# D · Menta navideña: deep green header, mint page, logo red accent.
+menta:
+  light: { bg: "#f4f9f5", surface: "#ffffff", soft: "#dcefe2", ink: "#1d2b24", muted: "#53675c", accent: "#a8102a", accent-ink: "#ffffff", line: "#cfe3d6", ph: "#d5ebdd", ph-ink: "#6f9a80", cta-bg: "#a8102a", cta-ink: "#ffffff", logo-plate: "#f4f9f5" }
+  dark:  { bg: "#0f1714", surface: "#17221d", soft: "#1c2b24", ink: "#e8f3ec", muted: "#a8c2b3", accent: "#ff7d8e", accent-ink: "#1b0a0d", line: "#28392f", ph: "#1f2e27", ph-ink: "#6d8f7c", cta-bg: "#a8102a", cta-ink: "#ffffff", logo-plate: "#f4f9f5" }

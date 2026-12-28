@@ -13,7 +13,7 @@ hugoblox:
 
   theme:
     mode: system          # follows the visitor's light/dark setting
-    pack: "secafe"        # data/themes/secafe.yaml
+    pack: "rojo"          # default palette: data/themes/rojo.yaml + data/palettes.yaml (C · Rojo y blanco)
 
   typography:
     pack: "obrador"       # data/fonts/obrador.yaml
@@ -79,3 +79,10 @@ hugoblox:
 
   debug:
     enable: false
+
+# Seasonal palette (D · Menta navideña), switched on in the visitor's browser between these dates
+# every year (MM-DD; the range crosses New Year). Remove "pack" to turn it off.
+season:
+  pack: "menta"
+  from: "11-24"
+  to: "01-06"

@@ -19,12 +19,21 @@ hugo --gc --minify
   `sc-instagram`, `sc-info`, `sc-order`); shared partials in `layouts/_partials/sc/`. The Pedidos order form
   (`sc/order-form.html`, `form: true` in `sc-order`) sends nothing to a server: its script writes the answers into
   a wa.me link to the shop's WhatsApp (`data/shop.yaml`); product options come from `data/products.yaml`. Styles: `.sc-*` in
-  `assets/css/custom.css`, with `.dark` overrides of the `--sc-*` variables for dark mode.
-- Data: `data/shop.yaml` (contact, hours, map) and `data/products.yaml` (categories and items). Read with
+  `assets/css/custom.css`; the `--sc-*` colour variables are not in that file (see Palettes).
+- Holiday banner `sc-banner` (first block of `content/_index.md`): `enable: false` removes it, `animation: false`
+  stops the snow and hopping gift, `hide_after` hides it in the browser from that date. Visitors get a pause
+  button (localStorage `sc-anim-paused`); `prefers-reduced-motion` disables the animation. Its festive red and gold
+  are fixed, the same in every palette.
+- Data: `data/shop.yaml` (contact, delivery, hours, map) and `data/products.yaml` (categories and items). Read with
   `hugo.Data` (not the deprecated `site.Data`).
 - Images go in `assets/media/` and are resized by the blocks; missing images show a drawn placeholder.
-- Theme `data/themes/secafe.yaml` (logo red #a8102a, cream, espresso; light and dark), fonts `data/fonts/obrador.yaml`
-  (Fraunces + Nunito Sans). Site icon `assets/media/icon.png`, the logo heart, rendered by `figure_src/icon.html`.
+- Palettes: each has a theme pack `data/themes/<name>.yaml` (header, footer, Tailwind primary) and an entry in
+  `data/palettes.yaml` (the `--sc-*` block colours, light and dark). Default `rojo` (C · Rojo y blanco, the
+  Instagram look) via `hugoblox.theme.pack`; seasonal `menta` (D · Menta navideña) via `params.season`
+  (24 Nov to 6 Jan). `layouts/_partials/hooks/head-end/sc-palette.html` writes the default variables, the other
+  palettes under `[data-theme-pack=<name>]`, and a script that sets that attribute on the season's dates in the
+  visitor's browser (so no rebuild is needed each year). Preview with `?paleta=rojo` or `?paleta=menta`.
+- Fonts `data/fonts/obrador.yaml` (Fraunces + Nunito Sans). Site icon `assets/media/icon.png`, the logo heart, rendered by `figure_src/icon.html`.
 - Theme bug fixes copied from the personal site: `layouts/_partials/functions/build_links.html` (Hugo
   0.161+ nil map), `functions/typography.html` (Google Fonts weights joined with `;`), `site_footer.html`
   (no Hugo Blox credit line). Re-check after `hugo mod get -u`.

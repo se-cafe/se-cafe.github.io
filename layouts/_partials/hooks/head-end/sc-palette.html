@@ -1,0 +1,43 @@
+{{/* Colour palettes.
+     - Default palette: hugoblox.theme.pack in params.yaml (theme pack data/themes/<pack>.yaml colours the
+       header, footer and Tailwind primary; data/palettes.yaml colours the sc-* blocks).
+     - Seasonal palette: params.season (pack, from, to as "MM-DD"; the range may cross New Year). The script
+       below sets data-theme-pack on <html> on those dates, in the visitor's browser, so no rebuild is needed.
+       Preview any palette with ?paleta=<name> in the address. */}}
+{{ $palettes := hugo.Data.palettes }}
+{{ $default := site.Params.hugoblox.theme.pack | default "rojo" }}
+{{ $p := index $palettes $default }}
+{{ $season := site.Params.season }}
+{{ $cfg := partialCached "functions/get_theme_config" . "theme_config" }}
+<style>
+:root {
+{{- range $k, $v := $p.light }}--sc-{{ $k }}:{{ $v }};{{ end -}}
+}
+.dark {
+{{- range $k, $v := $p.dark }}--sc-{{ $k }}:{{ $v }};{{ end -}}
+}
+{{ range $name, $pal := $palettes }}{{ if ne $name $default }}{{ with index hugo.Data.themes $name }}{{ with .hugoblox }}
+[data-theme-pack="{{ $name }}"] {
+  {{ partial "functions/theme_variables" (dict "data" .light "is_dark" false "typography" $cfg.typography "layout" $cfg.layout) | safeCSS }}
+  {{- range $k, $v := $pal.light }}--sc-{{ $k }}:{{ $v }};{{ end -}}
+}
+[data-theme-pack="{{ $name }}"].dark {
+  {{ partial "functions/theme_variables" (dict "data" .dark "is_dark" true "typography" $cfg.typography "layout" $cfg.layout) | safeCSS }}
+  {{- range $k, $v := $pal.dark }}--sc-{{ $k }}:{{ $v }};{{ end -}}
+}
+{{ end }}{{ end }}{{ end }}{{ end }}
+</style>
+<script>
+(function () {
+  var pal = new URLSearchParams(location.search).get('paleta');
+  {{ with $season }}{{ if .pack }}
+  if (!pal) {
+    var d = new Date(), md = ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+    var from = {{ .from }}, to = {{ .to }};
+    var on = from <= to ? (md >= from && md <= to) : (md >= from || md <= to);
+    if (on) pal = {{ .pack }};
+  }
+  {{ end }}{{ end }}
+  if (pal && pal !== {{ $default }}) document.documentElement.setAttribute('data-theme-pack', pal);
+})();
+</script>
