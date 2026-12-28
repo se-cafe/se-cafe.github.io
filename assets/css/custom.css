@@ -553,3 +553,6 @@ section.sc-band > .home-section-bg {
 }
 .sc-cart-name { min-width: 0; }
 @media (max-width: 640px) { .sc-cart-sub { white-space: normal; text-align: right; max-width: 6.5rem; } }
+.sc-cart-status { margin: 0; padding: .75rem 1rem; border-radius: .9rem; font-weight: 700; font-size: .9rem; background: color-mix(in srgb, var(--sc-accent) 10%, transparent); color: var(--sc-accent); }
+.sc-cart-status[hidden] { display: none; }
+#sc-mail-form, iframe[name="sc-mail-frame"] { display: none; }

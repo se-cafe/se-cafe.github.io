@@ -1,10 +1,12 @@
 {{/* Cart page (content/carrito/). Shows the cart kept in the browser by hooks/body-end/sc-cart.html, lets the
      visitor change quantities and notes, computes the total from data/products.yaml (sc/cart-catalog.html), and
-     collects name, date and delivery. Two ways to send the order, both in Spanish for the shop:
-       1. "Enviar pedido por WhatsApp" opens wa.me with the order written out (a wa.me link can carry text only,
-          not a file);
-       2. "Compartir PDF" draws the order on canvases, wraps them in a PDF built here (no library) and opens the
-          phone's share sheet (pick WhatsApp and the Sé Café chat); on a computer it downloads the PDF.
+     collects name, date and delivery. "Enviar pedido" does three things, all in Spanish for the shop:
+       1. emails the order with its PDF attached to the shop (data/shop.yaml order_email) through FormSubmit
+          (formsubmit.co, no account: the hidden multipart form below posts into a hidden iframe; the first order
+          ever sent makes FormSubmit email the shop a link to confirm the address, and orders arrive after that);
+       2. downloads the PDF for the customer (the PDF is drawn on canvases and wrapped by a small PDF writer here);
+       3. opens wa.me with the order written out (a wa.me link can carry text only, not a file).
+     The second button downloads the PDF again (or opens the share sheet on a phone).
      content: title, text. */}}
 {{ $c := .wcBlock.content | default dict }}
 {{ $shop := partial "sc/data.html" "shop" }}
@@ -62,12 +64,25 @@
         <p class="sc-form-error" id="sc-cart-error" hidden>{{ i18n "sc_f_error" }}</p>
         <button class="sc-btn sc-btn-primary sc-btn-lg sc-btn-block" type="button" id="sc-send-wa">{{ i18n "sc_c_send" }}</button>
         <button class="sc-btn sc-btn-lg sc-btn-block" type="button" id="sc-send-pdf">{{ i18n "sc_c_pdf" }}</button>
+        <p class="sc-cart-status" id="sc-cart-status" role="status" hidden data-ok="{{ i18n "sc_c_done" }}" data-ok-no-mail="{{ i18n "sc_c_done_nomail" }}"></p>
         <p class="sc-note">{{ i18n "sc_c_pdf_hint" }}</p>
         <button class="sc-link-btn" type="button" id="sc-cart-clear" data-again="{{ i18n "sc_clear_again" }}">{{ i18n "sc_clear" }}</button>
       </form>
     </aside>
   </div>
 </div>
+{{ with hugo.Data.shop.order_email }}
+<form id="sc-mail-form" action="https://formsubmit.co/{{ . }}" method="POST" enctype="multipart/form-data" target="sc-mail-frame" hidden>
+  <input type="hidden" name="_subject" value="">
+  <input type="hidden" name="_template" value="table">
+  <input type="hidden" name="_captcha" value="false">
+  <input type="text" name="_honey" tabindex="-1" autocomplete="off">
+  <input type="hidden" name="Referencia"><input type="hidden" name="Nombre"><input type="hidden" name="Fecha de entrega">
+  <input type="hidden" name="Entrega"><input type="hidden" name="Total"><textarea name="Pedido"></textarea>
+  <input type="file" name="attachment" accept="application/pdf">
+</form>
+<iframe name="sc-mail-frame" title="" hidden></iframe>
+{{ end }}
 <script type="application/json" id="sc-cart-data">{{ $catalog | jsonify | safeJS }}</script>
 <script>
 // Waits for the page to load: window.SCCart is defined by hooks/body-end/sc-cart.html, after this block.
@@ -178,16 +193,11 @@ document.addEventListener('DOMContentLoaded', function () {
     m.push('', 'Total: ' + moneyEs(t.total) + (t.tbc ? ' + productos con precio a confirmar' : ''));
     m.push('Nombre: ' + f.name, 'Fecha de entrega: ' + dateEs(f.date), 'Entrega: ' + f.delivery);
     if (f.notes) m.push('Notas: ' + f.notes);
-    m.push('', 'Les envío el PDF del pedido en este chat.');
+    m.push('', 'El PDF del pedido también les llegó por correo.');
     if (root.dataset.lang !== 'es') m.push('(Escribo desde la versión en inglés de la página.)');
     return m.join('\n');
   }
 
-  document.getElementById('sc-send-wa').addEventListener('click', function () {
-    if (!valid()) return;
-    var url = 'https://wa.me/' + root.dataset.wa + '?text=' + encodeURIComponent(message(lines(), info(), ref()));
-    window.open(url, '_blank', 'noopener');
-  });
 
   // ---------- PDF: the order drawn on A4 canvases (150 dpi), embedded as JPEG pages ----------
   var logo = new Image(); if (root.dataset.logo) logo.src = root.dataset.logo;
@@ -310,18 +320,53 @@ document.addEventListener('DOMContentLoaded', function () {
     return new Blob(parts, { type: 'application/pdf' });
   }
 
-  // Everything below runs synchronously inside the click, so the phone still allows the share sheet.
+  // Everything below runs synchronously inside the click, so the browser still allows the download, the
+  // WhatsApp window and (phones) the share sheet.
+  function makePdf() {
+    var r = ref(), blob = pdf(drawOrder(lines(), info(), r));
+    return { ref: r, blob: blob, name: 'pedido-se-cafe-' + r.slice(3) + '.pdf' };
+  }
+  function download(p) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(p.blob); a.download = p.name;
+    document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+  }
+  function mail(p, msg) {
+    var f = document.getElementById('sc-mail-form'); if (!f) return false;
+    var o = info(), t = totals(lines());
+    f.elements._subject.value = 'Nuevo pedido ' + p.ref + ' · ' + o.name;
+    f.elements['Referencia'].value = p.ref;
+    f.elements['Nombre'].value = o.name;
+    f.elements['Fecha de entrega'].value = dateEs(o.date);
+    f.elements['Entrega'].value = o.delivery;
+    f.elements['Total'].value = moneyEs(t.total) + (t.tbc ? ' + productos con precio a confirmar' : '');
+    f.elements['Pedido'].value = msg;
+    try {
+      var dt = new DataTransfer(); dt.items.add(new File([p.blob], p.name, { type: 'application/pdf' }));
+      f.elements.attachment.files = dt.files;
+    } catch (e) {}   // very old browsers: the email still arrives, without the PDF
+    f.submit();
+    return true;
+  }
+  var status = document.getElementById('sc-cart-status');
+  document.getElementById('sc-send-wa').addEventListener('click', function () {
+    if (!valid()) return;
+    var btn = this; if (btn.disabled) return;
+    var p = makePdf(), msg = message(lines(), info(), p.ref);
+    var url = 'https://wa.me/' + root.dataset.wa + '?text=' + encodeURIComponent(msg);
+    var mailed = mail(p, msg);
+    download(p);
+    var w = window.open(url, '_blank', 'noopener');
+    if (!w) setTimeout(function () { location.href = url; }, 1500);   // pop-up blocked: open WhatsApp here
+    status.textContent = mailed ? status.dataset.ok : status.dataset.okNoMail;
+    status.hidden = false;
+    btn.disabled = true; setTimeout(function () { btn.disabled = false; }, 8000);   // no double orders by accident
+  });
   document.getElementById('sc-send-pdf').addEventListener('click', function () {
     if (!valid()) return;
-    var r = ref(), blob = pdf(drawOrder(lines(), info(), r)), name = 'pedido-se-cafe-' + r.slice(3) + '.pdf';
-    var file = new File([blob], name, { type: 'application/pdf' });
+    var p = makePdf(), file = new File([p.blob], p.name, { type: 'application/pdf' });
     var phone = window.matchMedia('(pointer: coarse)').matches;
-    if (phone && navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: 'Pedido Sé Café ' + r }).catch(function () {});
-    } else {
-      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
-      document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
-    }
+    if (phone && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: 'Pedido Sé Café ' + p.ref }).catch(function () {});
+    else download(p);
   });
 
   var clr = document.getElementById('sc-cart-clear'), clrText = clr.textContent, armed = false;

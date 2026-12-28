@@ -5,7 +5,7 @@ main:
   - name: Catálogo
     url: '/catalogo/'
     weight: 20
-  - name: Pedidos
+  - name: Pedidos personalizados
     url: '/pedidos/'
     weight: 30
   - name: Nosotros

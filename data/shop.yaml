@@ -11,6 +11,8 @@ maps_embed: "https://www.google.com/maps?q=Frailes,+Desamparados,+San+Jos%C3%A9,
 phone: "+506 8404 5619"
 whatsapp: "50684045619"   # international form, no + or spaces
 email: ""
+order_email: "leida.marin.urena@gmail.com"   # cart orders are emailed here with their PDF (FormSubmit); not displayed, but in the cart page source
+                                             # after FormSubmit sends its random-string alias, put the alias here instead
 
 # How customers get their order (Instagram highlight "Métodos de entrega").
 delivery:

@@ -51,8 +51,11 @@ hugo --gc --minify
   `cart: false` hides the button); `products_en.yaml` holds only the option labels, same order. The cart page
   (`content/carrito/`, block `sc-cart`) recomputes totals from `sc/cart-catalog.html`, sends a Spanish wa.me
   message, and builds the order PDF in the browser: drawn on A4 canvases and wrapped as JPEG pages by a small
-  PDF writer in the block (no library), so all text is an image. A wa.me link cannot carry a file, so the PDF
-  is a second step: the phone share sheet (`navigator.share`, pick WhatsApp) or a download on a computer.
+  PDF writer in the block (no library), so all text is an image. "Enviar pedido" emails the order with the PDF
+  attached to `order_email` in `data/shop.yaml` through FormSubmit (formsubmit.co: a hidden multipart form
+  posted into a hidden iframe, `_captcha` off, `_honey` honeypot; the first submission only triggers
+  FormSubmit's confirmation email to that address, and its random-string alias can then replace the address),
+  downloads the PDF, and opens wa.me with the text (a wa.me link cannot carry a file).
 - Header: frosted translucent bar, pill-shaped menu links, and on phones a floating rounded menu card
   (style taken from leeannvidal/personal_website `navbar_debug.css`). Phone rules are in the "Phone layout"
   part of `custom.css` (header CTA hidden below 1024px, as the menu card has it).
@@ -66,5 +69,5 @@ Content comes from the shop's Instagram (@_se_cafe: bio, Info and delivery highl
 catalogue at secafe.my.canva.site (products, colón prices, address, WhatsApp). Photos in `assets/media/products/`
 (also copied to `assets/media/instagram/`) are from that catalogue; `logo-se-cafe.png` is the shop logo.
 Costa Rican Spanish with voseo ("pedilos", "escribinos"), prices in colones (₡).
-Pages: Inicio, Catálogo (`/catalogo/`), Pedidos, Nosotros, Contacto, Carrito (`/carrito/`). The business works by order, so `hours`
+Pages: Inicio, Catálogo (`/catalogo/`), Pedidos personalizados (`/pedidos/`), Nosotros, Contacto, Carrito (`/carrito/`). The business works by order, so `hours`
 in `data/shop.yaml` is empty and the hours panel is hidden. Products without a photo show a drawn placeholder.
