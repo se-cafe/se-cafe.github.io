@@ -602,3 +602,192 @@ section.sc-band > .home-section-bg {
 .sc-invoice { display: grid; gap: 1rem; padding: 1rem; border-radius: 1rem; background: color-mix(in srgb, var(--sc-accent) 6%, transparent); border: 1px dashed var(--sc-line); }
 .sc-invoice[hidden] { display: none; }
 .sc-field-hint { display: block; margin-top: .3rem; color: var(--sc-muted); font-size: .82rem; }
+
+/* ---------- Seasonal banners beyond Christmas (sc-banner style: valentin | madre | padre | nino) ---------- */
+.sc-banner[hidden] { display: none; }
+.sc-banner-icon { display: inline-flex; flex: none; width: 2.4rem; height: 2.4rem; }
+.sc-banner-icon svg { width: 100%; height: 100%; }
+.sc-banner-note { font-family: Caveat, "Segoe Script", cursive; font-weight: 700; font-size: 1.9rem; line-height: 1; margin: .3rem 0 0; }
+.sc-banner-items { grid-template-columns: repeat(var(--n, 3), 1fr); }
+/* falling hearts and rising steam (same idea as the snow) */
+.sc-fall { position: absolute; inset: 0; pointer-events: none; }
+.sc-hearts span, .sc-steam span { position: absolute; animation-timing-function: linear; animation-iteration-count: infinite; }
+.sc-hearts span { top: -24px; color: #ff9db4; opacity: .85; animation-name: sc-heart-fall; }
+.sc-hearts svg { width: 100%; height: 100%; fill: currentColor; }
+@keyframes sc-heart-fall { to { transform: translate(var(--drift), 470px) rotate(var(--rot)); opacity: .2; } }
+.sc-steam span { bottom: -160px; color: rgba(255,255,255,.2); animation-name: sc-steam-rise; }
+.sc-steam svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+@keyframes sc-steam-rise { 0% { transform: translate(0, 0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translate(var(--drift), -620px); opacity: 0; } }
+.sc-beat svg { animation: sc-beat 1.4s ease-in-out infinite; }
+@keyframes sc-beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.18); } 30% { transform: scale(1); } 45% { transform: scale(1.12); } }
+.sc-sway svg { animation: sc-sway 2.6s ease-in-out infinite; transform-origin: 50% 0; }
+@keyframes sc-sway { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg); } }
+.sc-shape { position: absolute; animation: sc-bob 2.6s ease-in-out infinite; }
+@keyframes sc-bob { 50% { transform: translateY(-7px) rotate(-8deg); } }
+.sc-paused .sc-fall span, .sc-paused .sc-beat svg, .sc-paused .sc-sway svg, .sc-paused .sc-shape { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  .sc-hearts span, .sc-steam span { display: none; }
+  .sc-beat svg, .sc-sway svg, .sc-shape { animation: none !important; }
+}
+
+/* San Valentín · Corazones: raspberry red, falling hearts */
+.sc-banner--valentin { background: radial-gradient(120% 140% at 10% 0%, #e2335a 0%, #b5113a 45%, #6e0b2a 100%); }
+.sc-banner--valentin .sc-banner-eyebrow { color: #ffc2d1; }
+.sc-banner--valentin .sc-btn-gold { background: #fff; border-color: #fff; color: #b5113a; }
+.sc-banner--valentin .sc-btn-gold:hover { background: #ffe3ea; border-color: #ffe3ea; color: #b5113a; }
+.sc-banner--valentin .sc-btn-ghost:hover { color: #b5113a; }
+.sc-banner--valentin .sc-banner-item-text span { color: #b5113a; }
+
+/* Día del Padre · Café y corbata: navy and coffee, rising steam */
+.sc-banner--padre { background: linear-gradient(120deg, #1f2f4a 0%, #2b3f5f 55%, #4a3528 100%); }
+.sc-banner--padre .sc-banner-eyebrow { color: #e9b872; }
+.sc-banner--padre .sc-banner-text { color: #e4e9f2; }
+.sc-banner--padre .sc-btn-gold { background: #e9b872; border-color: #e9b872; color: #1f2f4a; }
+.sc-banner--padre .sc-btn-gold:hover { background: #f5d6a6; border-color: #f5d6a6; color: #1f2f4a; }
+.sc-banner--padre .sc-btn-ghost:hover { color: #1f2f4a; }
+.sc-banner--padre .sc-banner-item-text span { color: #8a5a2b; }
+
+/* Día de la Madre · Tarjeta floral: cream, drawn branches, photos in arches, no animation */
+.sc-banner--madre { background: #fbf6ee; color: #3d2a33; }
+.sc-banner--madre .sc-banner-eyebrow { color: #b07a2a; }
+.sc-banner--madre .sc-banner-title { color: #6d2e57; font-weight: 700; }
+.sc-banner--madre .sc-banner-note { color: #b07a2a; }
+.sc-banner--madre .sc-banner-text { color: #5a4650; }
+.sc-banner--madre .sc-btn-gold { background: #6d2e57; border-color: #6d2e57; color: #fff; }
+.sc-banner--madre .sc-btn-gold:hover { background: #8a3d6f; border-color: #8a3d6f; color: #fff; }
+.sc-banner--madre .sc-btn-ghost { border-color: #6d2e57; color: #6d2e57; }
+.sc-banner--madre .sc-btn-ghost:hover { background: #6d2e57; color: #fff; }
+.sc-corner { position: absolute; width: 190px; height: 190px; pointer-events: none; }
+.sc-corner svg { width: 100%; height: 100%; }
+.sc-corner .st { fill: none; stroke: #c79bb4; stroke-width: 2.2; stroke-linecap: round; }
+.sc-corner .lf { fill: #efdbe6; stroke: #c79bb4; stroke-width: 2.2; }
+.sc-corner .bud { fill: #f6e6c9; stroke: #d8b27a; stroke-width: 2.2; }
+.sc-corner .dot { fill: #d8b27a; }
+.sc-corner-tl { left: -60px; top: -70px; }
+.sc-corner-br { right: -16px; bottom: -30px; transform: rotate(180deg); }
+.sc-banner--madre .sc-banner-items { gap: 1rem; }
+.sc-banner--madre .sc-banner-item, .sc-banner--madre .sc-banner-item:nth-child(2) {
+  transform: none; background: #fff; color: #6d2e57; padding: .5rem; border-radius: 999px 999px 16px 16px; box-shadow: 0 12px 26px rgba(109,46,87,.15);
+}
+.sc-banner--madre .sc-banner-item:hover { transform: translateY(-4px); }
+.sc-banner--madre .sc-banner-img { aspect-ratio: 5 / 6; border-radius: 999px 999px 10px 10px; }
+.sc-banner--madre .sc-banner-item-text { align-items: center; text-align: center; padding: .5rem .25rem .2rem; }
+.sc-banner--madre .sc-banner-item-text span { color: #b07a2a; }
+
+/* Día del Niño · Recreo: yellow, colourful letters, playful shapes, photos as stickers */
+.sc-banner--nino { background: #ffd84d; color: #23324a; }
+.sc-banner--nino .sc-banner-eyebrow { color: #c62f5a; }
+.sc-banner--nino .sc-banner-title { color: #23324a; font-weight: 700; font-size: clamp(2.3rem, 5.5vw, 3.4rem); }
+.sc-banner--nino .sc-banner-text { color: #33405a; }
+.sc-letters span { display: inline-block; margin-right: -.03em; }
+.sc-letters span:nth-child(4n+1) { color: #e2406c; transform: rotate(-6deg); }
+.sc-letters span:nth-child(4n+2) { color: #2f8fe0; transform: translateY(-3px) rotate(4deg); }
+.sc-letters span:nth-child(4n+3) { color: #1a9a69; transform: rotate(-3deg); }
+.sc-letters span:nth-child(4n) { color: #7d4fd6; transform: translateY(2px) rotate(5deg); }
+.sc-banner--nino .sc-btn-gold { background: #23324a; border-color: #23324a; color: #fff; }
+.sc-banner--nino .sc-btn-gold:hover { background: #34486a; border-color: #34486a; color: #fff; }
+.sc-banner--nino .sc-btn-ghost { background: #fff; border-color: #fff; color: #23324a; }
+.sc-banner--nino .sc-btn-ghost:hover { background: #23324a; border-color: #23324a; color: #fff; }
+.sc-shapes { position: absolute; inset: 0; pointer-events: none; }
+.sc-shape path, .sc-shape circle { stroke: #23324a; stroke-width: 1.6; stroke-linejoin: round; }
+.sc-shape.s3 path { stroke: #e2406c; stroke-width: 3.2; }
+.sc-shape.s1 { left: 1.2%; top: 5%; width: 42px; }
+.sc-shape.s2 { left: 46%; bottom: 8%; width: 40px; animation-delay: -.8s; }
+.sc-shape.s3 { right: 4%; top: 9%; width: 56px; animation-delay: -1.4s; }
+.sc-shape.s4 { right: 7%; bottom: 12%; width: 38px; animation-delay: -2s; }
+.sc-banner--nino .sc-banner-items { gap: 1.25rem; max-width: 26rem; margin-inline: auto; }
+.sc-banner--nino .sc-banner-item { background: #fff; color: #23324a; padding: .5rem; border: 3px solid #23324a; border-radius: 22px; box-shadow: 0 6px 0 #23324a; transform: rotate(-4deg); }
+.sc-banner--nino .sc-banner-item:nth-child(2) { transform: rotate(5deg) translateY(10px); }
+.sc-banner--nino .sc-banner-item:hover { transform: rotate(0) translateY(-4px); }
+.sc-banner--nino .sc-banner-img { border-radius: 15px; aspect-ratio: 15 / 14; }
+.sc-banner--nino .sc-banner-item-text { align-items: center; padding: .4rem 0 .1rem; }
+.sc-banner--nino .sc-banner-item-text span { color: #2f8fe0; }
+.sc-banner--madre .sc-anim-toggle, .sc-banner--nino .sc-anim-toggle { color: #23324a; border-color: rgba(35,50,74,.35); background: rgba(255,255,255,.55); }
+@media (max-width: 640px) {
+  .sc-corner { width: 120px; height: 120px; }
+  .sc-corner-tl { left: -44px; top: -46px; }
+  .sc-banner-note { font-size: 1.6rem; }
+  .sc-shape.s2 { display: none; }
+  .sc-banner--madre .sc-banner-items { gap: .5rem; }
+}
+
+/* Graduaciones: night blue and gold, falling confetti, a tossed cap */
+.sc-banner--graduacion { background: radial-gradient(120% 140% at 85% 0%, #2c3e78 0%, #18224a 50%, #0d1430 100%); }
+.sc-banner--graduacion .sc-banner-eyebrow { color: #f2c14e; }
+.sc-banner--graduacion .sc-banner-text { color: #dfe5f5; }
+.sc-banner--graduacion .sc-btn-gold { background: #f2c14e; border-color: #f2c14e; color: #18224a; }
+.sc-banner--graduacion .sc-btn-gold:hover { background: #ffd97f; border-color: #ffd97f; color: #18224a; }
+.sc-banner--graduacion .sc-btn-ghost:hover { color: #18224a; }
+.sc-banner--graduacion .sc-banner-item-text span { color: #2c3e78; }
+.sc-confetti span { position: absolute; top: -16px; width: 7px; height: 12px; border-radius: 2px; opacity: .9; animation: sc-confetti-fall linear infinite; }
+@keyframes sc-confetti-fall { to { transform: translate(var(--drift), 470px) rotate(var(--rot)); opacity: .3; } }
+.sc-toss svg { animation: sc-toss 3s ease-in-out infinite; transform-origin: 50% 70%; }
+@keyframes sc-toss { 0%, 55%, 100% { transform: translateY(0) rotate(0); } 70% { transform: translateY(-12px) rotate(-14deg); } 85% { transform: translateY(0) rotate(6deg); } }
+.sc-paused .sc-toss svg { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .sc-confetti span { display: none; } .sc-toss svg { animation: none !important; } }
+/* keep the photo cards inside the screen on phones */
+.sc-banner-inner > *, .sc-banner-item { min-width: 0; }
+.sc-banner-item-text strong, .sc-banner-item-text span { overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .sc-shape.s1 { display: none; }
+  .sc-banner--madre .sc-banner-item { padding: .3rem; }
+  .sc-banner--nino .sc-banner-items { gap: .9rem; padding: 0 .4rem; }
+  .sc-banner--nino .sc-banner-item { padding: .35rem; border-width: 2px; box-shadow: 0 4px 0 #23324a; }
+}
+
+/* Graduaciones, alternative look (style graduacion-pizarra, preview_only): chalkboard, bunting, taped photos */
+.sc-banner--graduacion-pizarra {
+  color: #f3f0e6; border-top: 10px solid #8a5a34; border-bottom: 10px solid #8a5a34; padding-top: 3.5rem;
+  background-image: radial-gradient(rgba(255,255,255,.035) 1px, transparent 1.5px), linear-gradient(160deg, #2b453d, #1d302a);
+  background-size: 6px 6px, 100% 100%;
+}
+.sc-bunting { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: 56px; pointer-events: none; }
+.sc-banner--graduacion-pizarra .sc-banner-eyebrow { color: #f6d37a; }
+.sc-banner--graduacion-pizarra .sc-banner-title { font-family: Caveat, "Segoe Script", cursive; font-weight: 700; font-size: clamp(2.8rem, 6vw, 3.8rem); line-height: .95; }
+.sc-banner--graduacion-pizarra .sc-banner-text { color: #dcd8cc; }
+.sc-banner-tags { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .8rem; }
+.sc-banner-tags span { border: 1.6px dashed currentColor; border-radius: 999px; padding: .2rem .75rem; font-weight: 700; font-size: .8rem; }
+.sc-banner-tags span:nth-child(3n+1) { color: #ff9fb6; } .sc-banner-tags span:nth-child(3n+2) { color: #8fd3ff; } .sc-banner-tags span:nth-child(3n) { color: #f6d37a; }
+.sc-banner--graduacion-pizarra .sc-btn-gold { background: #f6d37a; border-color: #f6d37a; color: #243a33; }
+.sc-banner--graduacion-pizarra .sc-btn-ghost:hover { color: #243a33; }
+.sc-chalk { position: absolute; inset: 0; pointer-events: none; }
+.sc-chalk svg { position: absolute; fill: none; stroke: #f3f0e6; stroke-width: 2; stroke-linecap: round; opacity: .4; }
+.sc-chalk .c1 { left: 2%; top: 46%; width: 56px; } .sc-chalk .c2 { left: 44%; top: 30%; width: 40px; } .sc-chalk .c3 { right: 3%; top: 22%; width: 60px; }
+.sc-banner--graduacion-pizarra .sc-banner-items { position: relative; gap: 1.1rem; max-width: 26rem; margin-inline: auto; }
+.sc-banner--graduacion-pizarra .sc-banner-item { overflow: visible; border-radius: 6px; padding: .5rem .5rem .2rem; background: #fff; color: #243a33; box-shadow: 0 12px 24px rgba(0,0,0,.35); transform: rotate(-4deg); }
+.sc-banner--graduacion-pizarra .sc-banner-item:nth-child(2) { transform: rotate(3deg) translateY(10px); }
+.sc-banner--graduacion-pizarra .sc-banner-item::before { content: ""; position: absolute; top: -10px; left: 50%; width: 46px; height: 18px; margin-left: -23px; background: rgba(246,211,122,.85); transform: rotate(-3deg); }
+.sc-banner--graduacion-pizarra .sc-banner-item { position: relative; }
+.sc-banner--graduacion-pizarra .sc-banner-img { border-radius: 3px; aspect-ratio: 6 / 5; }
+.sc-banner--graduacion-pizarra .sc-banner-item-text { align-items: center; text-align: center; }
+.sc-banner--graduacion-pizarra .sc-banner-item-text span { color: #8a5a34; }
+.sc-diploma { position: absolute; right: -10px; bottom: -14px; width: 88px; transform: rotate(-18deg); z-index: 2; }
+@media (max-width: 640px) { .sc-chalk svg { display: none; } .sc-diploma { width: 64px; } }
+
+/* Primera Comunión (style comunion): ivory and gold, slowly turning rays, sparkles, a gliding dove */
+.sc-banner--comunion { color: #4a3b22; background: radial-gradient(90% 120% at 70% 0%, #fffdf6 0%, #fbf3e0 55%, #f3e5c4 100%); }
+.sc-light { position: absolute; inset: 0; pointer-events: none; }
+.sc-rays { position: absolute; left: 50%; top: -260px; width: 960px; height: 960px; margin-left: -480px; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(212,170,82,.13) 0 6deg, transparent 6deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 0 30%, transparent 62%); mask: radial-gradient(circle, #000 0 30%, transparent 62%);
+  animation: sc-spin 90s linear infinite; }
+@keyframes sc-spin { to { transform: rotate(360deg); } }
+.sc-spark { position: absolute; width: 14px; height: 14px; fill: #d4aa52; animation: sc-twinkle 2.8s ease-in-out infinite; }
+@keyframes sc-twinkle { 0%, 100% { opacity: .15; transform: scale(.6); } 50% { opacity: 1; transform: scale(1); } }
+.sc-dove { position: absolute; left: 46%; top: 12%; width: 54px; animation: sc-glide 6s ease-in-out infinite; }
+@keyframes sc-glide { 50% { transform: translate(10px, -8px) rotate(-4deg); } }
+.sc-paused .sc-rays, .sc-paused .sc-spark, .sc-paused .sc-dove { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .sc-rays, .sc-spark, .sc-dove { animation: none !important; } }
+.sc-banner--comunion .sc-banner-eyebrow { color: #b08a3a; }
+.sc-banner--comunion .sc-banner-title { font-family: "Great Vibes", cursive; font-weight: 400; font-size: clamp(3rem, 7vw, 4.4rem); line-height: .95; color: #8a6a24; }
+.sc-banner--comunion .sc-banner-note { font-family: var(--hb-font-heading), Georgia, serif; font-weight: 600; font-size: 1.4rem; color: #4a3b22; margin-top: .25rem; }
+.sc-banner--comunion .sc-banner-text { color: #5e4f35; }
+.sc-banner--comunion .sc-btn-gold { background: #b08a3a; border-color: #b08a3a; color: #fff; }
+.sc-banner--comunion .sc-btn-gold:hover { background: #c49d4b; border-color: #c49d4b; color: #fff; }
+.sc-banner--comunion .sc-btn-ghost { border-color: #b08a3a; color: #8a6a24; }
+.sc-banner--comunion .sc-btn-ghost:hover { background: #b08a3a; color: #fff; }
+.sc-banner--comunion .sc-banner-item { background: #fff; border: 1px solid #ecd9a9; box-shadow: 0 12px 26px rgba(138,106,36,.14); }
+.sc-banner--comunion .sc-banner-item:nth-child(2) { transform: translateY(-10px); }
+.sc-banner--comunion .sc-banner-item-text span { color: #b08a3a; }
+.sc-banner--comunion .sc-anim-toggle { color: #4a3b22; border-color: rgba(74,59,34,.3); background: rgba(255,255,255,.6); }
+@media (max-width: 640px) { .sc-dove { left: auto; right: 6%; top: 4%; width: 42px; } }

@@ -1,36 +1,126 @@
-{{/* Seasonal banner (e.g. "Especiales navideños") for the home page.
+{{/* Seasonal banner for the home page. Put one sc-banner block per occasion in content/_index.md: each shows
+     itself only in its own window, worked out in the visitor's browser every year (no rebuild needed).
      content:
-       enable: false hides it.            hide_after: "YYYY-MM-DD" hides it from that day (checked in the browser).
-       eyebrow, title, text (Markdown).   items: product names from data/products.yaml shown as small cards.
-       buttons: list of {text, url}.      animation: "snow" (default) or false for no animation.
-     Visitors can pause the animation (remembered in the browser), and it never runs for visitors who
-     ask their device for reduced motion. */}}
+       enable: false removes it. preview_only: true keeps it off the page except with ?banner=<style> (for an
+                  alternative design, or one with no date yet, like comunion).
+       style: navidad (default) | valentin | madre | padre | nino | graduacion | graduacion-pizarra (alternative
+              graduation look) | comunion. The look: colours, layout, decoration.
+       animation: snow | hearts | steam | play | confetti | light, or false for none. Defaults: navidad snow,
+                  valentin hearts, padre steam, nino play, graduacion confetti, comunion light,
+                  madre and graduacion-pizarra none. Visitors can pause it (localStorage sc-anim-paused) and it
+                  never runs for visitors who ask their device for reduced motion.
+       when: the yearly window, in the visitor's browser.
+         date: "MM-DD", or "third-sunday-06" (nth weekday of a month: first|second|third|fourth-sunday..saturday-MM)
+         days_before: days shown before date (default 21); or from: "MM-DD" for a fixed first day
+         days_after: days shown after date (default 1, the day after the holiday); or until: "MM-DD"
+         With from and until and no date, the window can cross New Year (from "11-24" until "01-06").
+       hide_after: "YYYY-MM-DD" hides it from that day (one-off banners).
+       eyebrow, title, note (line under the title: handwritten in madre, a subtitle in comunion), text (Markdown).
+       tags: short labels under the title (graduacion-pizarra: Escuela, Noveno, Colegio).
+       items: product names from data/products.yaml shown as small cards (nino and graduacion-pizarra show two).
+       buttons: list of {text, url}.
+     Preview any banner on any day with ?banner=<style> (for example /?banner=madre); the others are then hidden. */}}
 {{ $c := .wcBlock.content | default dict }}
 {{ if ne $c.enable false }}
-{{ $anim := $c.animation | default "snow" }}
+{{ $style := $c.style | default "navidad" }}
+{{ $defaults := dict "navidad" "snow" "valentin" "hearts" "padre" "steam" "nino" "play" "graduacion" "confetti" "comunion" "light" "madre" "" "graduacion-pizarra" "" }}
+{{ $anim := $c.animation | default (index $defaults $style) }}
 {{ if eq $c.animation false }}{{ $anim = "" }}{{ end }}
+{{ $w := $c.when | default dict }}
 {{ $all := slice }}
 {{ range (partial "sc/data.html" "products").categories }}{{ range .items }}{{ $all = $all | append . }}{{ end }}{{ end }}
-<div class="sc-banner not-prose{{ with $anim }} sc-anim-{{ . }}{{ end }}" id="sc-banner"{{ with $c.hide_after }} data-hide-after="{{ . }}"{{ end }}>
+{{ $ids := slice }}{{/* anchor of each product card: the Spanish name, the same order as $all */}}
+{{ range hugo.Data.products.categories }}{{ range .items }}{{ $ids = $ids | append (.name | anchorize) }}{{ end }}{{ end }}
+{{ $items := $c.items | default slice }}
+{{ if in (slice "nino" "graduacion-pizarra") $style }}{{ $items = first 2 $items }}{{ end }}
+{{ if in (slice "madre" "graduacion-pizarra") $style }}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap">{{ end }}
+{{ if eq $style "comunion" }}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap">{{ end }}
+<div class="sc-banner sc-banner--{{ $style }} not-prose{{ with $anim }} sc-anim-{{ . }}{{ end }}" data-style="{{ $style }}"
+  {{- if or $c.when $c.hide_after $c.preview_only }} hidden{{ end }}{{ if $c.preview_only }} data-preview-only="1"{{ end }}
+  {{- with $w.date }} data-date="{{ . }}"{{ end }}{{ with $w.from }} data-from="{{ . }}"{{ end }}{{ with $w.until }} data-until="{{ . }}"{{ end }}
+  {{- with $w.days_before }} data-before="{{ . }}"{{ end }}{{ with $w.days_after }} data-after="{{ . }}"{{ end }}
+  {{- with $c.hide_after }} data-hide-after="{{ . }}"{{ end }}>
+
+  {{/* ---------- moving decoration ---------- */}}
   {{ if eq $anim "snow" }}
-  <div class="sc-snow" aria-hidden="true">
+  <div class="sc-fall sc-snow" aria-hidden="true">
     {{ range $i := seq 28 }}
-      {{ $left := mod (mul $i 37) 100 }}
       {{ $size := add 6 (mod (mul $i 7) 9) }}
-      {{ $dur := add 7 (mod (mul $i 5) 8) }}
-      {{ $delay := mod (mul $i 3) 11 }}
-      {{ $drift := sub (mod (mul $i 13) 40) 20 }}
-      <span style="left:{{ $left }}%;width:{{ $size }}px;height:{{ $size }}px;animation-duration:{{ $dur }}s;animation-delay:-{{ $delay }}s;--drift:{{ $drift }}px"></span>
+      <span style="left:{{ mod (mul $i 37) 100 }}%;width:{{ $size }}px;height:{{ $size }}px;animation-duration:{{ add 7 (mod (mul $i 5) 8) }}s;animation-delay:-{{ mod (mul $i 3) 11 }}s;--drift:{{ sub (mod (mul $i 13) 40) 20 }}px"></span>
+    {{ end }}
+  </div>
+  {{ else if eq $anim "hearts" }}
+  <div class="sc-fall sc-hearts" aria-hidden="true">
+    {{ range $i := seq 22 }}
+      {{ $size := add 10 (mod (mul $i 7) 12) }}
+      <span style="left:{{ mod (mul $i 37) 100 }}%;width:{{ $size }}px;height:{{ $size }}px;animation-duration:{{ add 7 (mod (mul $i 5) 8) }}s;animation-delay:-{{ mod (mul $i 3) 11 }}s;--drift:{{ sub (mod (mul $i 13) 40) 20 }}px;--rot:{{ sub (mod (mul $i 47) 360) 180 }}deg"><svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></span>
+    {{ end }}
+  </div>
+  {{ else if eq $anim "steam" }}
+  <div class="sc-fall sc-steam" aria-hidden="true">
+    {{ range $i := seq 9 }}
+      {{ $size := add 26 (mod (mul $i 9) 22) }}
+      <span style="left:{{ mod (mul $i 37) 100 }}%;width:{{ $size }}px;height:{{ mul $size 3 }}px;animation-duration:{{ add 9 (mod (mul $i 5) 6) }}s;animation-delay:-{{ mod (mul $i 3) 11 }}s;--drift:{{ sub (mod (mul $i 13) 40) 20 }}px"><svg viewBox="0 0 20 60" preserveAspectRatio="none"><path d="M10 58c-8-10 8-18 0-28s8-18 0-28"/></svg></span>
+    {{ end }}
+  </div>
+  {{ else if eq $anim "confetti" }}
+  {{ $cols := slice "#f2c14e" "#fff6d8" "#e9a23b" "#ffffff" "#c9d6ff" }}
+  <div class="sc-fall sc-confetti" aria-hidden="true">
+    {{ range $i := seq 30 }}
+      <span style="left:{{ mod (mul $i 37) 100 }}%;background:{{ index $cols (mod $i 5) }};animation-duration:{{ add 6 (mod (mul $i 5) 7) }}s;animation-delay:-{{ mod (mul $i 3) 11 }}s;--drift:{{ sub (mod (mul $i 13) 40) 20 }}px;--rot:{{ sub (mod (mul $i 47) 720) 360 }}deg"></span>
+    {{ end }}
+  </div>
+  {{ else if eq $anim "light" }}
+  <div class="sc-light" aria-hidden="true">
+    <div class="sc-rays"></div>
+    <svg class="sc-dove" viewBox="0 0 64 40"><path d="M2 22c10-2 18 2 24 8 2-10 10-20 26-26-6 8-8 14-8 18 6-2 12-1 18 2-8 1-14 4-18 9-6 6-16 6-24 2-6-3-12-6-18-13z" fill="#fff" stroke="#d4aa52" stroke-width="1.6" stroke-linejoin="round"/><circle cx="50" cy="20" r="1.2" fill="#8a6a24"/></svg>
+    {{ range $i, $p := slice "left:6%;top:18%" "left:40%;top:72%" "right:4%;top:12%" "right:44%;top:30%;width:9px" "left:22%;bottom:10%;width:10px" }}
+    <svg class="sc-spark" style="{{ $p | safeCSS }};animation-delay:-{{ mul $i 0.6 }}s" viewBox="0 0 24 24"><path d="M12 0l2.4 9.6L24 12l-9.6 2.4L12 24l-2.4-9.6L0 12l9.6-2.4z"/></svg>
     {{ end }}
   </div>
   {{ end }}
+
+  {{/* ---------- still decoration ---------- */}}
+  {{ if eq $style "madre" }}
+  {{ $branch := `<svg viewBox="0 0 200 200" aria-hidden="true"><path class="st" d="M10 190 C 40 120, 90 70, 190 30"/><path class="lf" d="M60 118 c -18 -6 -30 -22 -28 -40 c 18 4 30 20 28 40z"/><path class="lf" d="M95 86 c -6 -18 0 -36 16 -46 c 8 16 2 36 -16 46z"/><path class="lf" d="M130 62 c 14 -12 32 -14 48 -4 c -12 14 -32 14 -48 4z"/><path class="bud" d="M78 102 c 18 2 32 14 36 30 c -18 0 -32 -12 -36 -30z"/><circle class="dot" cx="190" cy="30" r="6"/><circle class="dot" cx="40" cy="150" r="4"/></svg>` }}
+  <div class="sc-corner sc-corner-tl">{{ $branch | safeHTML }}</div>
+  <div class="sc-corner sc-corner-br">{{ $branch | safeHTML }}</div>
+  {{ else if eq $style "graduacion-pizarra" }}
+  {{ $fc := slice "#ff9fb6" "#8fd3ff" "#f6d37a" "#9be3b4" "#c7a6ff" }}
+  <svg class="sc-bunting" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 6 Q 600 40 1200 6" stroke="#f3f0e6" stroke-width="2" fill="none"/>
+    {{ range $k := seq 0 23 }}{{ $x := add 20 (div (mul $k 1160.0) 23) }}{{ $u := div $x 1200.0 }}{{ $y := add 6 (mul 136 (mul $u (sub 1 $u))) }}
+    <path d="M{{ sub $x 15 }} {{ $y }} L{{ add $x 15 }} {{ $y }} L{{ $x }} {{ add $y 30 }}z" fill="{{ index $fc (mod $k 5) }}"/>{{ end }}
+  </svg>
+  <div class="sc-chalk" aria-hidden="true">
+    <svg class="c1" viewBox="0 0 60 40"><path d="M4 30h52M10 30V14l20-8 20 8v16M24 30V20h12v10"/></svg>
+    <svg class="c2" viewBox="0 0 24 24"><path d="M12 2l2.9 6.2 6.8.8-5 4.6 1.4 6.7L12 17l-6.1 3.3 1.4-6.7-5-4.6 6.8-.8z"/></svg>
+    <svg class="c3" viewBox="0 0 60 30"><path d="M4 20c8-14 16 10 24-4s16 10 28-6"/></svg>
+  </div>
+  {{ else if eq $style "nino" }}
+  <div class="sc-shapes" aria-hidden="true">
+    <svg class="sc-shape s1" viewBox="0 0 24 24"><path d="M12 2l2.9 6.2 6.8.8-5 4.6 1.4 6.7L12 17l-6.1 3.3 1.4-6.7-5-4.6 6.8-.8z" fill="#fff"/></svg>
+    <svg class="sc-shape s2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#2f8fe0"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" stroke="#fff" stroke-width="1.4" fill="none"/></svg>
+    <svg class="sc-shape s3" viewBox="0 0 40 20"><path d="M2 14 Q 8 2, 14 14 T 26 14 T 38 14" fill="none" stroke="#e2406c" stroke-width="3.2" stroke-linecap="round"/></svg>
+    <svg class="sc-shape s4" viewBox="0 0 24 24"><path d="M12 3 21 20H3z" fill="#1fa774"/></svg>
+  </div>
+  {{ end }}
+
   <div class="sc-banner-inner">
     <div class="sc-banner-copy">
       {{ with $c.eyebrow }}<p class="sc-banner-eyebrow">{{ . }}</p>{{ end }}
+      {{ $title := $c.title | default (i18n "sc_holiday_title") }}
       <h2 class="sc-banner-title">
-        {{ if eq $anim "snow" }}<span class="sc-gift" aria-hidden="true">{{ partial "sc/gift.html" . }}</span>{{ end }}
-        {{ $c.title | default (i18n "sc_holiday_title") }}
+        {{ if eq $style "navidad" }}<span class="sc-gift" aria-hidden="true">{{ partial "sc/gift.html" . }}</span>
+        {{ else if eq $style "valentin" }}<span class="sc-banner-icon sc-beat" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#ffd1dc" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg></span>
+        {{ else if eq $style "graduacion" }}<span class="sc-banner-icon sc-toss" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#f2c14e" d="M12 4 1.5 9 12 14l10.5-5z"/><path fill="#e0aa2e" d="M6 11.4V16c0 1.4 2.7 2.6 6 2.6s6-1.2 6-2.6v-4.6L12 14.3z"/><path d="M21 9.5v5.2" stroke="#f2c14e" stroke-width="1.2"/><circle cx="21" cy="15.6" r="1.1" fill="#f2c14e"/></svg></span>
+        {{ else if eq $style "padre" }}<span class="sc-banner-icon sc-sway" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="#e9b872" d="M9 2h6l-1.4 3.2L16 18l-4 4-4-4 2.4-12.8z"/><path fill="#c48d4a" d="M9 2h6l-1.4 3.2h-3.2z"/></svg></span>
+        {{ end }}
+        {{ if eq $style "nino" }}<span class="sc-letters" aria-label="{{ $title }}">{{ range split $title "" }}<span aria-hidden="true">{{ if eq . " " }}&nbsp;{{ else }}{{ . }}{{ end }}</span>{{ end }}</span>
+        {{ else }}<span>{{ $title }}</span>{{ end }}
       </h2>
+      {{ with $c.note }}<p class="sc-banner-note">{{ . }}</p>{{ end }}
+      {{ with $c.tags }}<div class="sc-banner-tags">{{ range . }}<span>{{ . }}</span>{{ end }}</div>{{ end }}
       {{ with $c.text }}<div class="sc-banner-text">{{ . | markdownify }}</div>{{ end }}
       {{ with $c.buttons }}
       <div class="sc-buttons">
@@ -38,17 +128,18 @@
       </div>
       {{ end }}
     </div>
-    {{ with $c.items }}
-    <div class="sc-banner-items">
+    {{ with $items }}
+    <div class="sc-banner-items" style="--n:{{ len . }}">
       {{ range . }}
         {{ $name := . }}
-        {{ range where $all "name" $name }}
-        <a class="sc-banner-item" href="{{ with site.GetPage "/catalogo" }}{{ .RelPermalink }}{{ end }}">
-          <div class="sc-banner-img">{{ partial "sc/image.html" (dict "file" (cond (ne .image "") (printf "products/%s" .image) "") "size" "400x400" "alt" .name) }}</div>
-          <div class="sc-banner-item-text"><strong>{{ .name }}</strong>{{ with .price }}<span>{{ . }}</span>{{ end }}</div>
+        {{ range $k, $it := $all }}{{ if eq $it.name $name }}
+        <a class="sc-banner-item" href="{{ with site.GetPage "/catalogo" }}{{ .RelPermalink }}{{ end }}#{{ index $ids $k }}">
+          <div class="sc-banner-img">{{ partial "sc/image.html" (dict "file" (cond (ne $it.image "") (printf "products/%s" $it.image) "") "size" "400x400" "alt" $it.name) }}</div>
+          <div class="sc-banner-item-text"><strong>{{ $it.name }}</strong>{{ with $it.price }}<span>{{ . }}</span>{{ end }}</div>
         </a>
-        {{ end }}
+        {{ end }}{{ end }}
       {{ end }}
+      {{ if eq $style "graduacion-pizarra" }}<svg class="sc-diploma" viewBox="0 0 90 40" aria-hidden="true"><rect x="8" y="10" width="74" height="20" rx="10" fill="#fff8e8" stroke="#c9a96a" stroke-width="1.5"/><ellipse cx="12" cy="20" rx="6" ry="10" fill="#f1e4c4" stroke="#c9a96a" stroke-width="1.5"/><rect x="40" y="9" width="9" height="22" fill="#c62f5a"/><path d="M44 31l-5 8M45 31l5 8" stroke="#c62f5a" stroke-width="3"/></svg>{{ end }}
     </div>
     {{ end }}
   </div>
@@ -60,10 +151,42 @@
 </div>
 <script>
 (function () {
-  var b = document.getElementById('sc-banner');
-  if (!b) return;
-  var end = b.dataset.hideAfter;
-  if (end && new Date() >= new Date(end + 'T00:00:00')) { b.closest('section').style.display = 'none'; return; }
+  var b = document.currentScript.previousElementSibling;
+  if (!b || !b.classList.contains('sc-banner')) return;
+  var sec = b.closest('section') || b, d = b.dataset;
+  var DAY = 864e5, now = new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  var WD = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+  var NTH = { first: 1, second: 2, third: 3, fourth: 4 };
+  // "MM-DD" or "third-sunday-06" in year y
+  function day(y, s) {
+    var m = /^(first|second|third|fourth)-(\w+)-(\d\d)$/.exec(s);
+    if (m) {
+      var d1 = new Date(y, +m[3] - 1, 1), wd = WD.indexOf(m[2]);
+      return new Date(y, +m[3] - 1, 1 + (wd - d1.getDay() + 7) % 7 + 7 * (NTH[m[1]] - 1));
+    }
+    var p = s.split('-'); return new Date(y, +p[0] - 1, +p[1]);
+  }
+  function add(t, n) { return new Date(t.getFullYear(), t.getMonth(), t.getDate() + n); }
+  function inWindow(y) {
+    var start, end;
+    if (d.date) {
+      var h = day(y, d.date);
+      start = d.from ? day(y, d.from) : add(h, -(+(d.before || 21)));
+      if (start > h) start = day(y - 1, d.from);
+      end = d.until ? day(y, d.until) : add(h, +(d.after || 1));
+      if (end < h) end = day(y + 1, d.until);
+    } else if (d.from && d.until) {
+      start = day(y, d.from); end = day(y, d.until);
+      if (end < start) end = day(y + 1, d.until);
+    } else return true;
+    return today >= start && today <= end;
+  }
+  var force = new URLSearchParams(location.search).get('banner');
+  var show = force ? force === b.dataset.style
+    : !d.previewOnly && (!d.hideAfter || today < new Date(d.hideAfter + 'T00:00:00')) &&
+      (inWindow(today.getFullYear()) || inWindow(today.getFullYear() - 1));
+  b.hidden = !show; sec.style.display = show ? '' : 'none';
+  if (!show) return;
   var t = b.querySelector('.sc-anim-toggle');
   if (!t) return;
   var set = function (paused) { b.classList.toggle('sc-paused', paused); t.setAttribute('aria-pressed', paused); };

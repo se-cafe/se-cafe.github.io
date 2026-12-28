@@ -20,10 +20,17 @@ hugo --gc --minify
   (`sc/order-form.html`, `form: true` in `sc-order`) sends nothing to a server: its script writes the answers into
   a wa.me link to the shop's WhatsApp (`data/shop.yaml`); product options come from `data/products.yaml`. Styles: `.sc-*` in
   `assets/css/custom.css`; the `--sc-*` colour variables are not in that file (see Palettes).
-- Holiday banner `sc-banner` (first block of `content/_index.md`): `enable: false` removes it, `animation: false`
-  stops the snow and hopping gift, `hide_after` hides it in the browser from that date. Visitors get a pause
-  button (localStorage `sc-anim-paused`); `prefers-reduced-motion` disables the animation. Its festive red and gold
-  are fixed, the same in every palette.
+- Seasonal banners: one `sc-banner` block per occasion at the top of `content/_index.md` (and `_index.en.md`),
+  each with `style` (graduacion, navidad, valentin, padre, madre, nino: colours, layout, decoration) and a yearly
+  `when` window worked out in the visitor's browser (`date` MM-DD or e.g. `third-sunday-06`, `days_before`
+  default 21 or `from`, `days_after` default 1 or `until`; from/until alone may cross New Year). Windows:
+  graduaciones 1-30 Nov, Navidad 24 Nov-6 Jan, San Valentín 15 Jan-15 Feb, Padre 21 days before the third Sunday of
+  June to the Monday after, Madre 25 Jul-16 Aug, Niño 19 Aug-10 Sep; graduaciones and Navidad overlap 24-30 Nov and
+  both show (page order). `preview_only: true` keeps a block off the page except with `?banner=<style>`: used for
+  `graduacion-pizarra` (alternative graduation look, kept for later) and `comunion` (Primera Comunión, no fixed date;
+  Leida turns it on). `?banner=<style>` previews one on any day. Animations (snow, hearts, steam, play,
+  confetti, light for comunion; madre and graduacion-pizarra none) have a pause button (localStorage `sc-anim-paused`) and stop under
+  `prefers-reduced-motion`. Banner colours are fixed, the same in every palette. `enable: false` removes one.
 - Data: `data/shop.yaml` (contact, delivery, hours, map) and `data/products.yaml` (categories and items). Read with
   `hugo.Data` (not the deprecated `site.Data`).
 - Images go in `assets/media/` and are resized by the blocks; missing images show a drawn placeholder.
