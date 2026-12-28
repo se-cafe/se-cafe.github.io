@@ -2,7 +2,8 @@
      (sc/order-form.html). It asks the Apps Script web app (data/shop.yaml order_endpoint, apps_script/Code.gs,
      ?accion=fechas) for the rules kept in the orders spreadsheet: places left per date, days of notice (longer
      for custom orders), weekdays without deliveries, pause switch, delivery times, deposit, SINPE Móvil details,
-     cancellation policy and courier zones. A watched date input gets a message under it, an earliest date (min),
+     cancellation policy and courier zones; and, for one phone number at a time, whether it is a trusted customer
+     who pays no deposit (the list itself stays in the sheet). A watched date input gets a message under it, an earliest date (min),
      and a "Ver fechas disponibles" calendar that marks the days that cannot be chosen; it is invalid while such a
      day is chosen. Without an endpoint, or until the request answers (or if it fails), every date is allowed.
      Safe to include more than once on a page. */}}
@@ -141,7 +142,20 @@ window.SCDates = window.SCDates || (function () {
     });
   }
 
-  return { status: status, message: message, few: few, watch: watch, onLoad: onLoad, pause: pause,
+  // Whether a phone number is in the sheet's "Clientes de confianza" (no deposit). Resolves false on any failure.
+  var trustMemo = {};
+  function trusted(phone) {
+    var k = String(phone || '').replace(/\D/g, '').slice(-8);
+    if (k.length < 8 || !window.fetch) return Promise.resolve(false);
+    if (!(k in trustMemo)) {
+      trustMemo[k] = fetch(URL_ + '?accion=cliente&tel=' + k, { cache: 'no-store' })
+        .then(function (r) { return r.json(); }).then(function (d) { return !!(d && d.trusted); })
+        .catch(function () { delete trustMemo[k]; return false; });
+    }
+    return trustMemo[k];
+  }
+
+  return { trusted: trusted, status: status, message: message, few: few, watch: watch, onLoad: onLoad, pause: pause,
     cfg: function () { return S; }, paused: function () { return S.paused; } };
 })();
 </script>

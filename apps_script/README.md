@@ -56,8 +56,8 @@ Cada fila es un ajuste: el nombre en la columna A, el valor en la B y una explic
 | Días de anticipación para pedidos personalizados | 5 | Para pasteles y regalos personalizados, mesas de dulces y el formulario de pedidos personalizados. |
 | Días sin entregas | (vacío) | Por ejemplo `lunes, domingo`: esos días no se pueden escoger. |
 | Horarios de entrega | Mañana, Tarde | Opciones de hora que el cliente escoge. Vacío = no se pregunta. |
-| Adelanto para confirmar (%) | 20 | 0 = no se pide adelanto. |
-| Adelanto solo para pedidos de más de (₡) | 30000 | Pedidos de este monto o menos no piden adelanto. El envío no cuenta. |
+| Adelanto para confirmar (%) | 50 | 0 = no se pide adelanto. Los clientes de la pestaña **Clientes de confianza** no pagan adelanto. |
+| Adelanto solo para pedidos de más de (₡) | 0 | 0 = todos los pedidos. Con un monto, los pedidos de ese monto o menos no piden adelanto. El envío no cuenta. |
 | SINPE Móvil: número / a nombre de | (vacío) | Si están llenos, el carrito, la confirmación y el PDF dicen a dónde enviar el adelanto. Si no, que le mandan los datos por WhatsApp. |
 | Horas para pagar el adelanto | (vacío) | Si se llena (por ejemplo 48), un pedido con adelanto que sigue en estado **Nuevo** después de esas horas deja libre su campo. Vacío = nunca. |
 | Política de cancelación | (vacío) | Texto que se muestra en el carrito, la confirmación y el PDF. Sugerencia: *Si cancelás con menos de 3 días de anticipación, el adelanto no se devuelve.* |
@@ -69,6 +69,10 @@ Cada fila es un ajuste: el nombre en la columna A, el valor en la B y una explic
 ### Otras pestañas
 
 - **Fechas especiales**: una fecha (`2027-02-14`) con otro máximo, o **0** para cerrar ese día.
+- **Clientes de confianza**: teléfonos (como sea que estén escritos: `8888 8888`, `+506 8888-8888`) de clientes que
+  no pagan adelanto. Cuando el cliente escribe su teléfono en el carrito, el sitio le pregunta al programa solo por
+  ese número y recibe sí o no: la lista y los nombres nunca salen de la hoja. El carrito le dice "Como cliente
+  frecuente, no necesitás pagar adelanto" y la columna Adelanto queda en "No: cliente de confianza".
 - **Zonas de envío**: zona y costo, para "Envío por mensajero". El cliente escoge su zona y el costo se suma al
   total; si su zona no está, escoge "Otra zona" y el costo se confirma por WhatsApp. Vacía = no se pregunta.
 - **Próximos**: se llena sola con los pedidos de hoy en adelante, ordenados por fecha y hora: la lista de trabajo.

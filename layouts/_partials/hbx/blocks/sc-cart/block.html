@@ -347,26 +347,42 @@ document.addEventListener('DOMContentLoaded', function () {
   // in Spanish for the PDF and the shop. Empty when none is asked.
   var DEP = {
     es: { ask: 'Para confirmar tu pedido te pedimos un adelanto del {p}%{a} por SINPE Móvil', maybe: 'Si el total pasa de {m}, para confirmar tu pedido te pediremos un adelanto del {p}% por SINPE Móvil',
-      to: ' al {n}', name: ' (a nombre de {w})', ref: ', con el número de pedido {r} en el detalle', later: '; te enviamos los datos por WhatsApp', amount: 'Te confirmamos el monto por WhatsApp.' },
+      to: ' al {n}', name: ' (a nombre de {w})', ref: ', con el número de pedido {r} en el detalle', later: '; te enviamos los datos por WhatsApp', amount: 'Te confirmamos el monto por WhatsApp.',
+      trusted: 'Como cliente frecuente, no necesitás pagar adelanto.' },
     en: { ask: 'To confirm your order we ask for a {p}% deposit{a} by SINPE Móvil', maybe: 'If the total is over {m}, we will ask for a {p}% deposit by SINPE Móvil to confirm your order',
-      to: ' to {n}', name: ' (account holder: {w})', ref: ', with order number {r} in the description', later: '; we will send you the details on WhatsApp', amount: 'We will confirm the amount on WhatsApp.' }
+      to: ' to {n}', name: ' (account holder: {w})', ref: ', with order number {r} in the description', later: '; we will send you the details on WhatsApp', amount: 'We will confirm the amount on WhatsApp.',
+      trusted: 'As a regular customer, you don\'t need to pay a deposit.' }
   };
-  // On the products only (the courier fee is not part of it).
+  // On the products only (the courier fee is not part of it). Trusted customers (sheet list, checked by phone) pay none.
+  var TRUSTED = false;
   function deposit(t) {
-    var c = DATES.cfg(), tbc = t.itemsTbc;
-    if (!c.deposit || (!tbc && t.items <= (c.depositMin || 0))) return null;
-    return { pct: c.deposit, amount: tbc ? null : Math.round(t.items * c.deposit / 100), maybe: tbc && t.items <= (c.depositMin || 0) };
+    var c = DATES.cfg(), tbc = t.itemsTbc, min = c.depositMin || 0;
+    if (!c.deposit || (!tbc && t.items <= min)) return null;
+    if (TRUSTED) return { trusted: true };
+    return { pct: c.deposit, amount: tbc ? null : Math.round(t.items * c.deposit / 100), maybe: tbc && min > 0 && t.items <= min };
   }
+  var trustTimer = null;
+  function checkTrust() {
+    clearTimeout(trustTimer);
+    trustTimer = setTimeout(function () {
+      var ph = form.elements.phone.value.trim();
+      if (!DATES.trusted || !phoneOk(ph)) { if (TRUSTED) { TRUSTED = false; refresh(); } return; }
+      DATES.trusted(ph).then(function (v) { if (v !== TRUSTED && ph === form.elements.phone.value.trim()) { TRUSTED = v; refresh(); } });
+    }, 400);
+  }
+  form.elements.phone.addEventListener('input', checkTrust);
+  checkTrust();
   function depText(lang, t, r) {
     var c = DATES.cfg(), L = DEP[lang] || DEP.en, dp = deposit(t), money = lang === 'es' ? moneyEs : C.money;
     if (!dp) return '';
+    if (dp.trusted) return L.trusted;
     var s = (dp.maybe ? L.maybe : L.ask).replace('{p}', dp.pct).replace('{m}', money(c.depositMin)).replace('{a}', dp.amount != null ? ' (' + money(dp.amount) + ')' : '');
     s += c.sinpe ? L.to.replace('{n}', c.sinpe) + (c.sinpeName ? L.name.replace('{w}', c.sinpeName) : '') + (r ? L.ref.replace('{r}', r) : '') : L.later;
     return s + '.' + (dp.amount == null ? ' ' + L.amount : '');
   }
   function depShort(t) {   // for the sheet and the email to the shop
     var dp = deposit(t);
-    return !dp ? '' : dp.amount != null ? moneyEs(dp.amount) + ' (' + dp.pct + '%)' : dp.maybe ? 'Si el total pasa de ' + moneyEs(DATES.cfg().depositMin) + ' (' + dp.pct + '%)' : 'Por confirmar (' + dp.pct + '%)';
+    return !dp ? '' : dp.trusted ? 'No: cliente de confianza' : dp.amount != null ? moneyEs(dp.amount) + ' (' + dp.pct + '%)' : dp.maybe ? 'Si el total pasa de ' + moneyEs(DATES.cfg().depositMin) + ' (' + dp.pct + '%)' : 'Por confirmar (' + dp.pct + '%)';
   }
   function shipEs(sh) { return sh ? sh.name + (sh.fee != null ? ', ' + moneyEs(sh.fee) : ', costo a confirmar') : ''; }
 

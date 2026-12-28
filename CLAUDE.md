@@ -70,7 +70,9 @@ hugo --gc --minify
   without deliveries, places left per date (in points: `points:` per product, order = sum × qty, at least 1;
   default maximum 7), and a pause switch; it draws a "Ver fechas disponibles" calendar. The cart also asks the
   delivery time (sheet list) and, for a delivery option with `zones: true` in shop.yaml, the zone, whose fee is
-  added to the total; it shows the deposit (default 20% on products over ₡30.000, SINPE Móvil details) and the
+  added to the total; it shows the deposit (default 50% of the products, optional minimum total; none for phones in the sheet's
+  "Clientes de confianza" tab, checked one number at a time with `?accion=cliente&tel=` so the list is never
+  public; SINPE Móvil details) and the
   cancellation policy in the cart, the confirmation and the PDF. The script logs Estado (dropdown: Nuevo,
   Adelanto pagado, Pagado completo, Entregado, Cancelado; Cancelado frees the place), Puntos, Aviso (orders that
   broke a rule still arrive, flagged REVISAR), Hora, Zona and Adelanto; `cadaHora` (trigger made by running

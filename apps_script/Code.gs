@@ -11,6 +11,8 @@
  *     delivery times, deposit (percentage and from which total), SINPE Móvil details, cancellation policy, daily
  *     summary, reminders and review requests. Read by label (column A), so rows may be moved.
  *   - "Fechas especiales": dates with another maximum (0 closes the day). "Zonas de envío": courier fee by zone.
+ *   - "Clientes de confianza": phone numbers that are not asked for a deposit. The list never leaves the sheet:
+ *     the site asks about one number (?accion=cliente&tel=...) and gets only yes or no.
  *   - "Estado" column (dropdown): Nuevo › Adelanto pagado › Pagado completo › Entregado, or Cancelado, which frees
  *     the place. "Próximos" tab: the orders from today on, by date (a formula).
  * The site reads all of this from doGet (?accion=fechas) and refuses dates that are too soon, closed or full.
@@ -41,8 +43,9 @@ const CONFIG = {
   TAB_DATES: 'Fechas especiales',
   TAB_ZONES: 'Zonas de envío',
   TAB_NEXT: 'Próximos',
+  TAB_TRUSTED: 'Clientes de confianza',
   STATES: ['Nuevo', 'Adelanto pagado', 'Pagado completo', 'Entregado', 'Cancelado'],
-  SETUP_VERSION: '2',
+  SETUP_VERSION: '3',
 };
 
 // Columns of the orders sheet (first tab), in order. COL.x is the 0-based index.
@@ -63,8 +66,8 @@ const SETTINGS = [
   ['leadCustom', 'Días de anticipación para pedidos personalizados', 5, 'Pasteles y regalos personalizados, mesas de dulces y el formulario de pedidos personalizados.'],
   ['closedDays', 'Días sin entregas', '', 'Días de la semana separados por coma, por ejemplo: lunes, domingo.'],
   ['slots', 'Horarios de entrega', 'Mañana, Tarde', 'Opciones separadas por coma. Vacío = no se pregunta la hora.'],
-  ['deposit', 'Adelanto para confirmar (%)', 20, '0 = no se pide adelanto.'],
-  ['depositMin', 'Adelanto solo para pedidos de más de (₡)', 30000, 'Los pedidos de este monto o menos no piden adelanto.'],
+  ['deposit', 'Adelanto para confirmar (%)', 50, '0 = no se pide adelanto. Los teléfonos de la pestaña "Clientes de confianza" no pagan adelanto.'],
+  ['depositMin', 'Adelanto solo para pedidos de más de (₡)', 0, '0 = todos los pedidos. Si se pone un monto, los pedidos de ese monto o menos no piden adelanto.'],
   ['sinpe', 'SINPE Móvil: número', '', 'Vacío: al cliente se le dice que le envían los datos por WhatsApp.'],
   ['sinpeName', 'SINPE Móvil: a nombre de', '', ''],
   ['hold', 'Horas para pagar el adelanto', '', 'Si se llena, un pedido con adelanto que sigue "Nuevo" después de estas horas deja libre su campo. Vacío = nunca.'],
@@ -86,6 +89,7 @@ function doPost(e) {
     if (!underDailyLimit_()) return reply_(false, 'daily limit');
     d.fecha = isoOk_(d.fecha) ? d.fecha : '';
     d.puntos = Math.max(1, Math.min(50, Math.round(Number(d.puntos) || 1)));
+    d.adelanto = String(d.adelanto || '').slice(0, 80);
 
     let pdf = null;
     if (d.pdf) {
@@ -99,6 +103,7 @@ function doPost(e) {
     let avisos;
     try {
       const ss = book_();
+      if (trusted_(ss, d.phone)) d.adelanto = 'No: cliente de confianza';
       avisos = d.fecha ? problems_(availability_(ss), d.fecha, d.puntos, !!d.personalizado) : [];
       logRow_(ss, d, avisos);
       CacheService.getScriptCache().remove('avail');
@@ -129,6 +134,15 @@ function doPost(e) {
  * Without it, opening the web address in a browser shows a line of text: a quick way to check it works.
  */
 function doGet(e) {
+  // ?accion=cliente&tel=...: whether this phone is in "Clientes de confianza" (no deposit). Only yes or no.
+  if (e && e.parameter && e.parameter.accion === 'cliente') {
+    try {
+      return reply_(true, '', { trusted: trusted_(book_(), e.parameter.tel) });
+    } catch (ex) {
+      console.error(ex);
+      return reply_(false, 'error', { trusted: false });
+    }
+  }
   if (e && e.parameter && e.parameter.accion === 'fechas') {
     try {
       const cache = CacheService.getScriptCache();
@@ -203,7 +217,7 @@ function resumen_(ss, s, always) {
   const tomorrow = addDays_(todayIso_(), 1), week = addDays_(todayIso_(), 7);
   const all = orders_(ss).filter(function (o) { return o.fecha && !/^cancel/i.test(o.estado); });
   const next = all.filter(function (o) { return o.fecha === tomorrow; });
-  const owing = all.filter(function (o) { return o.fecha >= todayIso_() && o.fecha <= week && o.r[COL.adelanto] && (o.estado === '' || o.estado === 'Nuevo'); });
+  const owing = all.filter(function (o) { return o.fecha >= todayIso_() && o.fecha <= week && due_(o.r[COL.adelanto]) && (o.estado === '' || o.estado === 'Nuevo'); });
   if (!next.length && !owing.length && !always) return 'nada que enviar';
   const e = esc_;
   const row = function (o) {
@@ -304,7 +318,7 @@ function counts_(ss, s) {
   orders_(ss).forEach(function (o) {
     if (!o.fecha || /^cancel/i.test(o.estado)) return;
     const r = o.r;
-    if (hold > 0 && r[COL.adelanto] && (o.estado === '' || o.estado === 'Nuevo') &&
+    if (hold > 0 && due_(r[COL.adelanto]) && (o.estado === '' || o.estado === 'Nuevo') &&
         r[COL.recibido] instanceof Date && now - r[COL.recibido].getTime() > hold * 3600 * 1000) return;
     n[o.fecha] = (n[o.fecha] || 0) + (Number(r[COL.puntos]) || 1);
   });
@@ -399,6 +413,12 @@ function setup_(ss) {
   c.getRange(1, 3, c.getLastRow(), 1).setFontColor('#777777').setWrap(true);
   c.setColumnWidth(1, 330); c.setColumnWidth(2, 220); c.setColumnWidth(3, 420);
 
+  if (!ss.getSheetByName(CONFIG.TAB_TRUSTED)) {
+    const t = ss.insertSheet(CONFIG.TAB_TRUSTED, ss.getNumSheets());
+    t.getRange('A1:C1').setValues([['Teléfono', 'Nombre', 'Nota: estos clientes no pagan adelanto. El teléfono como lo escriben en el carrito (8888 8888 o +506 8888 8888).']]).setFontWeight('bold');
+    t.getRange('A:A').setNumberFormat('@');
+    t.setFrozenRows(1); t.setColumnWidth(1, 180); t.setColumnWidth(2, 240);
+  }
   if (!ss.getSheetByName(CONFIG.TAB_ZONES)) {
     const z = ss.insertSheet(CONFIG.TAB_ZONES, ss.getNumSheets());
     z.getRange('A1:C1').setValues([['Zona', 'Costo del envío (₡)', 'Nota: los clientes de zonas que no están aquí escogen "Otra zona" y el costo se confirma por WhatsApp.']]).setFontWeight('bold');
@@ -451,6 +471,18 @@ function underDailyLimit_() {
     lock.releaseLock();
   }
 }
+
+/** The last 8 digits of a phone number (Costa Rican numbers with or without +506). */
+function phoneKey_(s) { const d = String(s || '').replace(/\D/g, ''); return d.length >= 8 ? d.slice(-8) : ''; }
+
+function trusted_(ss, phone) {
+  const k = phoneKey_(phone), t = ss.getSheetByName(CONFIG.TAB_TRUSTED);
+  if (!k || !t || t.getLastRow() < 2) return false;
+  return t.getRange(2, 1, t.getLastRow() - 1, 1).getValues().some(function (r) { return phoneKey_(r[0]) === k; });
+}
+
+/** Whether the Adelanto cell asks for a deposit (empty or "No: ..." does not). */
+function due_(v) { return !!v && !/^no\b/i.test(String(v).trim()); }
 
 function validEmail_(s) { return typeof s === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s); }
 function isoOk_(s) { return /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')); }
