@@ -15,7 +15,7 @@ email: ""
 #   order_endpoint: web app address of apps_script/Code.gs (Google Apps Script in the shop's Google account),
 #                   which emails each order with its PDF and logs it in a Google Sheet;
 #   order_email:    used only while order_endpoint is empty, through FormSubmit (the address is then in the page source).
-order_endpoint: ""
+order_endpoint: "https://script.google.com/macros/s/AKfycbyC2eLJ_9ReI-xY-sCDaT7MNu2qubhIpEvP2sZs7RBy8v_XTXfRNFguHzmkJfWw3IGrxw/exec"
 order_email: "leida.marin.urena@gmail.com"
 
 # How customers get their order (Instagram highlight "Métodos de entrega").
