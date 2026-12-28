@@ -19,6 +19,7 @@ order_endpoint: "https://script.google.com/macros/s/AKfycbyC2eLJ_9ReI-xY-sCDaT7M
 order_email: "leida.marin.urena@gmail.com"
 
 # How customers get their order (Instagram highlight "Métodos de entrega").
+# zones: true  the cart asks for the zone and adds its fee (tab "Zonas de envío" of the orders spreadsheet).
 delivery:
   - title: "Entrega personal"
     text: "En Frailes y alrededores."
@@ -26,6 +27,7 @@ delivery:
     text: "Coordiná el retiro con nosotros y te enviamos la dirección."
   - title: "Envío por mensajero"
     text: "Te lo hacemos llegar por medio de un mensajero."
+    zones: true
 
 # Opening hours. Empty: Sé Café works by order (pedidos por WhatsApp).
 hours: []

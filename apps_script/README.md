@@ -31,30 +31,73 @@ Hacerlo con la cuenta de Google de Leida (la que va a enviar y recibir los corre
 
 Para comprobar que está activo, abrir la URL `/exec` en el navegador: dice "Sé Café: recepción de pedidos activa."
 
-## Máximo de pedidos por fecha
+## Activar el resumen diario, los recordatorios y las reseñas (una vez)
 
-El programa cuenta los pedidos de cada fecha de entrega, y el sitio no deja escoger una fecha que ya tiene el
-máximo (en el carrito y en el formulario de pedidos personalizados aparece "Ya tenemos el máximo de pedidos
-para esa fecha"). Todo se cambia en la hoja **Pedidos Sé Café**, pestaña **Configuración** (se crea sola), sin
-tocar el código ni el sitio:
+En el editor de Apps Script elegir la función `instalar` y tocar **Ejecutar**. Google pide permiso otra vez
+(ahora también para "ejecutar cuando usted no está presente"): aceptar igual que en el paso 4. Desde ese
+momento el programa revisa cada hora si toca enviar el resumen, los recordatorios o los pedidos de reseña.
+`probarResumen` envía el resumen de mañana en el momento, para ver cómo se ve.
 
-- **B1**: el máximo de pedidos por fecha (7 al empezar).
-- Desde la fila 4: fechas con otro máximo, la fecha en la columna A (`2027-02-14`) y el máximo en la B.
-  Un **0** cierra ese día (por ejemplo, vacaciones).
-- Si un pedido se cancela, escribir **Cancelado** en la columna **Estado** de su fila: libera el campo.
+## La hoja de pedidos: todo se maneja desde ahí
 
-Cuentan solo los pedidos que llegan desde que se instaló esta versión (tienen la columna "Fecha (AAAA-MM-DD)").
-Si dos personas piden el último campo al mismo tiempo, el segundo pedido igual llega, con "FECHA LLENA" en el
-asunto del correo y en la columna Estado, para que Leida decida.
+Todo lo de abajo se cambia en la hoja **Pedidos Sé Café**, sin tocar el código ni el sitio. Los cambios se ven
+en el sitio en menos de un minuto.
+
+### Pestaña "Configuración"
+
+Cada fila es un ajuste: el nombre en la columna A, el valor en la B y una explicación en la C.
+
+| Ajuste | Al empezar | Qué hace |
+| --- | --- | --- |
+| Máximo de pedidos por fecha | 7 | Cupo de cada día. Un pedido común cuenta 1; un pastel personalizado 2 y una mesa de dulces 3 (más abajo). 0 = no recibir pedidos. |
+| Pausar pedidos (Sí/No) | No | **Sí**: el sitio no deja enviar pedidos y muestra el mensaje de la fila siguiente (vacaciones, enfermedad). |
+| Mensaje cuando los pedidos están en pausa | Por ahora no estamos… | Lo que ve el cliente en la página en español (la página en inglés tiene su propia frase). |
+| Días de anticipación | 2 | Fecha de entrega más cercana que se puede escoger. |
+| Días de anticipación para pedidos personalizados | 5 | Para pasteles y regalos personalizados, mesas de dulces y el formulario de pedidos personalizados. |
+| Días sin entregas | (vacío) | Por ejemplo `lunes, domingo`: esos días no se pueden escoger. |
+| Horarios de entrega | Mañana, Tarde | Opciones de hora que el cliente escoge. Vacío = no se pregunta. |
+| Adelanto para confirmar (%) | 20 | 0 = no se pide adelanto. |
+| Adelanto solo para pedidos de más de (₡) | 30000 | Pedidos de este monto o menos no piden adelanto. El envío no cuenta. |
+| SINPE Móvil: número / a nombre de | (vacío) | Si están llenos, el carrito, la confirmación y el PDF dicen a dónde enviar el adelanto. Si no, que le mandan los datos por WhatsApp. |
+| Horas para pagar el adelanto | (vacío) | Si se llena (por ejemplo 48), un pedido con adelanto que sigue en estado **Nuevo** después de esas horas deja libre su campo. Vacío = nunca. |
+| Política de cancelación | (vacío) | Texto que se muestra en el carrito, la confirmación y el PDF. Sugerencia: *Si cancelás con menos de 3 días de anticipación, el adelanto no se devuelve.* |
+| Resumen diario por correo: hora (0-23) | 18 | A esa hora llega un correo con los pedidos de mañana y los adelantos pendientes de la semana. Vacío = sin resumen. |
+| Recordatorio al cliente el día antes (Sí/No) | Sí | Correo al cliente (si dio su correo) el día antes de la entrega, en la mañana. |
+| Enlace para reseñas de Google | (vacío) | El enlace "Pedir reseñas" del Perfil de Empresa de Google. Si está, el cliente recibe un correo pidiendo una reseña. |
+| Días después de la entrega para pedir la reseña | 2 | Solo pedidos en estado **Entregado** que tienen correo. |
+
+### Otras pestañas
+
+- **Fechas especiales**: una fecha (`2027-02-14`) con otro máximo, o **0** para cerrar ese día.
+- **Zonas de envío**: zona y costo, para "Envío por mensajero". El cliente escoge su zona y el costo se suma al
+  total; si su zona no está, escoge "Otra zona" y el costo se confirma por WhatsApp. Vacía = no se pregunta.
+- **Próximos**: se llena sola con los pedidos de hoy en adelante, ordenados por fecha y hora: la lista de trabajo.
+
+### Columna "Estado" de cada pedido
+
+Lista desplegable con colores: **Nuevo** › **Adelanto pagado** › **Pagado completo** › **Entregado**, o
+**Cancelado**. Cancelado libera el campo de ese día. Entregado hace que, unos días después, se pida la reseña.
+
+Cuentan para el cupo los pedidos que llegan con la columna "Fecha (AAAA-MM-DD)" llena (desde que se instaló el
+máximo por fecha). Si dos personas piden el último campo al mismo tiempo, o algo llega contra las reglas, el
+pedido igual llega: el asunto del correo dice **REVISAR** con el motivo, también anotado en la columna **Aviso**,
+para que Leida decida.
+
+### En el sitio (no en la hoja)
+
+Cuánto cupo ocupa cada producto (`points:`) y cuáles piden la anticipación de personalizados (`custom: true`)
+están en `data/products.yaml`. Qué forma de entrega pregunta la zona (`zones: true`) está en `data/shop.yaml`.
 
 ## Si se cambia `Code.gs`
 
-Pegar la versión nueva, guardar, y en **Implementar** › **Administrar implementaciones** › lápiz ›
-**Versión: Nueva versión** › **Implementar**. Así la URL sigue siendo la misma y no hay que tocar el sitio.
+Pegar la versión nueva y guardar. Si el cambio usa permisos nuevos, ejecutar `instalar` una vez para
+aceptarlos. Después: **Implementar** › **Administrar implementaciones** › lápiz › **Versión: Nueva versión** ›
+**Implementar**. Así la URL sigue siendo la misma y no hay que tocar el sitio.
 
 ## Límites
 
-- Gmail permite unos 100 correos por día en una cuenta personal; el programa se detiene en 60 pedidos por día
-  (`MAX_PER_DAY`) por si alguien abusa de la dirección pública.
+- Gmail permite unos 100 correos por día en una cuenta personal (pedidos, resumen, recordatorios y reseñas
+  juntos); el programa se detiene en 60 pedidos por día (`MAX_PER_DAY`) por si alguien abusa de la dirección pública.
+- La hoja guarda teléfonos, correos y cédulas de clientes: compartirla solo con quien la necesite.
 - La URL `/exec` es pública (cualquiera que la tenga puede mandar un "pedido"), pero solo puede enviar correos a
   Leida, no a otras personas.

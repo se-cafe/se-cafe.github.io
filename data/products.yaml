@@ -4,6 +4,10 @@
 #   options: what can be added to the cart, each with a label and a price in colones (a number, no ₡ or dots);
 #            an item with no options can still be added, as "precio a confirmar" (custom cakes, gifts).
 #   cart: false  keeps the item out of the cart (information only).
+#   custom: true asks the longer notice ("Días de anticipación para pedidos personalizados" in the orders sheet).
+#   points:      how much of a day's capacity one unit takes (default 0: the whole order then counts 1). An order
+#                counts the sum of points × quantity of its items, at least 1; the maximum per date, in the
+#                orders sheet's Configuración tab, is in these points.
 # Source: the shop's seasonal catalogue (secafe.my.canva.site) and Instagram. Prices in colones.
 categories:
   - name: "Chocolatería y dulces de café"
@@ -72,16 +76,22 @@ categories:
             price: 7500
         image: ""
       - name: "Regalos personalizados"
+        custom: true
+        points: 1
         description: "Detalles dulces y estéticos para regalar a tus grupos."
         price: "A convenir"
         image: ""
   - name: "Para tus eventos"
     items:
       - name: "Pasteles personalizados"
+        custom: true
+        points: 2
         description: "Diseños únicos e hiperrealistas, esculpidos a mano, con sabores exquisitos."
         price: "Bajo pedido"
         image: ""
       - name: "Mesas de dulces"
+        custom: true
+        points: 3
         description: "De acuerdo a tus necesidades y las de tus invitados."
         price: "Bajo pedido"
         image: ""

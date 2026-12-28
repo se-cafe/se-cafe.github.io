@@ -609,8 +609,48 @@ section.sc-band > .home-section-bg {
 .sc-invoice { display: grid; gap: 1rem; padding: 1rem; border-radius: 1rem; background: color-mix(in srgb, var(--sc-accent) 6%, transparent); border: 1px dashed var(--sc-line); }
 .sc-invoice[hidden] { display: none; }
 .sc-field-hint { display: block; margin-top: .3rem; color: var(--sc-muted); font-size: .82rem; }
-.sc-field-hint.sc-date-full { color: #c62828; font-weight: 700; }
-.dark .sc-field-hint.sc-date-full { color: #ff8a80; }
+
+/* ---------- Order availability (sc/date-limit.html): date note, calendar, pause, deposit ---------- */
+.sc-field-hint.sc-date-note { color: #9a6200; font-weight: 700; }
+.sc-field-hint.sc-date-note.sc-date-bad { color: #c62828; }
+.dark .sc-field-hint.sc-date-note { color: #ffcc80; }
+.dark .sc-field-hint.sc-date-note.sc-date-bad { color: #ff8a80; }
+.sc-cal-toggle { align-self: flex-start; font-size: .85rem; }
+.sc-cal { margin-top: .4rem; padding: .75rem; border: 1px solid var(--sc-line); border-radius: 14px; background: var(--sc-surface); max-width: 21rem; font-size: .85rem; }
+.sc-cal[hidden] { display: none; }
+.sc-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .5rem; color: var(--sc-ink); }
+.sc-cal-nav { width: 2rem; height: 2rem; border-radius: 999px; border: 1px solid var(--sc-line); background: transparent; color: var(--sc-ink); font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.sc-cal-nav:disabled { opacity: .3; cursor: default; }
+.sc-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: .2rem; text-align: center; }
+.sc-cal-wd { color: var(--sc-muted); font-weight: 700; font-size: .72rem; text-transform: uppercase; padding: .2rem 0; }
+.sc-cal-day { position: relative; aspect-ratio: 1; border: 0; border-radius: 999px; background: transparent; color: var(--sc-ink); font: inherit; cursor: pointer; }
+.sc-cal-day:hover:not(:disabled) { background: color-mix(in srgb, var(--sc-accent) 14%, transparent); }
+.sc-cal-day:disabled { cursor: default; }
+.sc-cal-past { color: var(--sc-muted); opacity: .4; }
+.sc-cal-no { color: var(--sc-muted); opacity: .55; text-decoration: line-through; }
+.sc-cal-few::after { content: ""; position: absolute; left: 50%; bottom: 12%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #e09100; }
+.sc-cal-sel, .sc-cal-sel:hover { background: var(--sc-accent) !important; color: var(--sc-accent-ink); font-weight: 700; }
+.sc-cal-legend { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-top: .5rem; color: var(--sc-muted); font-size: .75rem; }
+.sc-cal-key::before { content: ""; display: inline-block; vertical-align: middle; margin-right: .35rem; }
+.sc-cal-key-few::before { width: 6px; height: 6px; border-radius: 50%; background: #e09100; }
+.sc-cal-key-no::before { content: "12"; font-size: .7rem; text-decoration: line-through; opacity: .6; }
+.sc-paused { padding: .9rem 1rem; border-radius: 14px; background: #fff3cd; color: #5c4400; font-size: .9rem; display: grid; gap: .6rem; justify-items: start; }
+.sc-paused[hidden] { display: none; }
+.sc-paused p { margin: 0; font-weight: 700; }
+.dark .sc-paused { background: #3d3214; color: #ffe08a; }
+.sc-cart-terms { padding: .75rem .9rem; border-radius: 12px; background: color-mix(in srgb, var(--sc-accent) 7%, transparent); font-size: .82rem; color: var(--sc-ink); }
+.sc-cart-terms[hidden] { display: none; }
+.sc-cart-terms p { margin: 0; }
+.sc-cart-terms p + p { margin-top: .4rem; color: var(--sc-muted); }
+.sc-cart-ship { display: flex; justify-content: space-between; padding: .2rem 1.2rem .5rem; color: var(--sc-muted); font-size: .9rem; }
+.sc-cart-ship[hidden] { display: none; }
+.sc-cart-ship strong { color: var(--sc-ink); }
+.sc-done-deposit { margin: 1rem 0 0; text-align: left; padding: 1rem 1.2rem; border-radius: 1.2rem; background: #fff7e0; color: #3d2f00; font-size: .92rem; }
+.sc-done-deposit[hidden] { display: none; }
+.sc-done-deposit p { margin: .3rem 0 0; }
+.sc-done-deposit .sc-done-policy { color: #6b5a2a; font-size: .85rem; }
+.dark .sc-done-deposit { background: #3d3214; color: #ffe08a; }
+.dark .sc-done-deposit .sc-done-policy { color: #d9c27a; }
 
 /* ---------- Seasonal banners beyond Christmas (sc-banner style: valentin | madre | padre | nino) ---------- */
 .sc-banner[hidden] { display: none; }

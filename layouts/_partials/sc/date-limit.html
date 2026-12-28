@@ -1,39 +1,148 @@
-{{/* Orders per delivery date. Defines window.SCDates, used by the cart (block sc-cart) and the custom-order
-     form (sc/order-form.html): it asks the Apps Script web app (data/shop.yaml order_endpoint,
-     apps_script/Code.gs, ?accion=fechas) which dates already have the maximum of orders, and a watched date
-     input then shows a message under it and is invalid while such a date is chosen. The maximum itself is in the
-     "Configuración" tab of the orders spreadsheet, not here. Without an endpoint, or if the request fails, every
-     date is allowed. Safe to include more than once on a page. */}}
+{{/* Order availability. Defines window.SCDates, used by the cart (block sc-cart) and the custom-order form
+     (sc/order-form.html). It asks the Apps Script web app (data/shop.yaml order_endpoint, apps_script/Code.gs,
+     ?accion=fechas) for the rules kept in the orders spreadsheet: places left per date, days of notice (longer
+     for custom orders), weekdays without deliveries, pause switch, delivery times, deposit, SINPE Móvil details,
+     cancellation policy and courier zones. A watched date input gets a message under it, an earliest date (min),
+     and a "Ver fechas disponibles" calendar that marks the days that cannot be chosen; it is invalid while such a
+     day is chosen. Without an endpoint, or until the request answers (or if it fails), every date is allowed.
+     Safe to include more than once on a page. */}}
 {{ with hugo.Data.shop.order_endpoint }}
 <script>
 window.SCDates = window.SCDates || (function () {
-  var URL_ = '{{ . }}', MSG = '{{ i18n "sc_date_full" }}', full = {};
+  var URL_ = '{{ . }}', LANG = '{{ site.Language.Lang }}', LOC = LANG === 'es' ? 'es-CR' : 'en-US';
+  var T = {
+    full: '{{ i18n "sc_date_full" }}', soon: '{{ i18n "sc_date_soon" }}', closed: '{{ i18n "sc_date_closed" }}',
+    few: '{{ i18n "sc_date_few" }}', show: '{{ i18n "sc_cal_show" }}', hide: '{{ i18n "sc_cal_hide" }}',
+    lFew: '{{ i18n "sc_cal_few" }}', lNo: '{{ i18n "sc_cal_no" }}', prev: '{{ i18n "sc_cal_prev" }}', next: '{{ i18n "sc_cal_next" }}'
+  };
+  var S = { ready: false, today: '', max: Infinity, left: {}, paused: false, pauseMsg: '', lead: 0, leadCustom: 0, closed: [],
+    slots: [], deposit: 0, depositMin: 0, sinpe: '', sinpeName: '', policy: '', zones: [] };
+  var subs = [];
+  function z(n) { return String(n).padStart(2, '0'); }
+  function iso(d) { return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
+  function parse(s) { var p = s.split('-'); return new Date(+p[0], p[1] - 1, +p[2], 12); }
+  function addDays(s, n) { var d = parse(s); d.setDate(d.getDate() + n); return iso(d); }
+  function today() { return S.today || iso(new Date()); }
+  function earliest(custom) { return addDays(today(), custom ? S.leadCustom : S.lead); }
+  function left(d) { return d in S.left ? S.left[d] : S.max; }
+  // '' (fine), 'soon' (before today + notice), 'closed' (weekday without deliveries) or 'full' (fewer places than pts)
+  function status(d, pts, custom) {
+    if (!d) return '';
+    if (d < earliest(custom)) return 'soon';
+    if (S.closed.indexOf(parse(d).getDay()) >= 0) return 'closed';
+    if (left(d) < (pts || 1)) return 'full';
+    return '';
+  }
+  function few(d, pts) { var n = left(d); return n !== Infinity && n >= (pts || 1) && n - (pts || 1) < 2; }
+  function longDate(s) { return parse(s).toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long' }); }
+  function message(st, custom) {
+    if (st === 'soon') return T.soon.replace('%d', custom ? S.leadCustom : S.lead).replace('%s', longDate(earliest(custom)));
+    return st ? T[st] : '';
+  }
+
   function load() {
     if (!window.fetch) return Promise.resolve();
     return fetch(URL_ + '?accion=fechas', { cache: 'no-store' })
       .then(function (r) { return r.json(); })
-      .then(function (d) { if (d && d.full) { full = {}; d.full.forEach(function (k) { full[k] = true; }); } })
+      .then(function (d) {
+        if (!d || !d.ok) return;
+        Object.keys(S).forEach(function (k) { if (k in d) S[k] = d[k]; });
+        S.ready = true;
+        subs.forEach(function (f) { f(S); });
+      })
       .catch(function () {});
   }
   var first = load();
-  function isFull(s) { return !!(s && full[s]); }
-  // Shows the message under the input while its date is full; the date is checked again on each change.
-  function watch(input) {
-    var note = document.createElement('small');
-    note.className = 'sc-field-hint sc-date-full'; note.textContent = MSG; note.hidden = true;
-    note.setAttribute('role', 'alert');
+  function onLoad(f) { subs.push(f); if (S.ready) f(S); }
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  // opts: { points: fn → number, custom: fn → boolean }. Returns check(), to call when the cart changes.
+  function watch(input, opts) {
+    opts = opts || {};
+    var pts = function () { return opts.points ? opts.points() : 1; };
+    var custom = function () { return opts.custom ? opts.custom() : false; };
+    var note = el('small', 'sc-field-hint sc-date-note'); note.hidden = true; note.setAttribute('role', 'status');
+    var toggle = el('button', 'sc-link-btn sc-cal-toggle', T.show); toggle.type = 'button'; toggle.setAttribute('aria-expanded', 'false');
+    var cal = el('div', 'sc-cal'); cal.hidden = true;
     input.insertAdjacentElement('afterend', note);
+    note.insertAdjacentElement('afterend', toggle);
+    toggle.insertAdjacentElement('afterend', cal);
+    var month = null;
+
     function check() {
-      var bad = isFull(input.value);
-      note.hidden = !bad;
-      input.classList.toggle('sc-invalid', bad);
-      input.setCustomValidity(bad ? MSG : '');
+      input.min = earliest(custom());
+      var st = status(input.value, pts(), custom());
+      var soft = !st && input.value && few(input.value, pts());
+      note.textContent = st ? message(st, custom()) : soft ? T.few : '';
+      note.hidden = !st && !soft;
+      note.classList.toggle('sc-date-bad', !!st);
+      input.classList.toggle('sc-invalid', !!st);
+      input.setCustomValidity(st ? message(st, custom()) : '');
+      if (!cal.hidden) draw();
+      return !st;
     }
+    function draw() {
+      var first = parse(earliest(custom())); first.setDate(1);
+      if (!month || month < first) month = new Date(first);
+      var lastMonth = new Date(first); lastMonth.setMonth(lastMonth.getMonth() + 6);
+      cal.innerHTML = '';
+      var head = el('div', 'sc-cal-head');
+      var prev = el('button', 'sc-cal-nav', '‹'), next = el('button', 'sc-cal-nav', '›');
+      prev.type = next.type = 'button'; prev.setAttribute('aria-label', T.prev); next.setAttribute('aria-label', T.next);
+      prev.disabled = month <= first; next.disabled = month >= lastMonth;
+      prev.onclick = function () { month.setMonth(month.getMonth() - 1); draw(); };
+      next.onclick = function () { month.setMonth(month.getMonth() + 1); draw(); };
+      var title = month.toLocaleDateString(LOC, { month: 'long', year: 'numeric' });
+      head.append(prev, el('strong', null, title.charAt(0).toUpperCase() + title.slice(1)), next);
+      var grid = el('div', 'sc-cal-grid');
+      for (var w = 0; w < 7; w++) {   // Monday first
+        grid.append(el('span', 'sc-cal-wd', new Date(2024, 0, 1 + w).toLocaleDateString(LOC, { weekday: 'narrow' })));
+      }
+      var d = new Date(month), offset = (d.getDay() + 6) % 7;
+      for (var i = 0; i < offset; i++) grid.append(el('span'));
+      while (d.getMonth() === month.getMonth()) {
+        var k = iso(d), st = status(k, pts(), custom());
+        var b = el('button', 'sc-cal-day', String(d.getDate())); b.type = 'button';
+        if (st) { b.disabled = true; b.classList.add(st === 'soon' ? 'sc-cal-past' : 'sc-cal-no'); b.title = message(st, custom()); }
+        else if (few(k, pts())) { b.classList.add('sc-cal-few'); b.title = T.few; }
+        if (k === input.value) b.classList.add('sc-cal-sel');
+        b.setAttribute('aria-label', longDate(k) + (b.title ? ' · ' + b.title : ''));
+        b.dataset.date = k;
+        b.onclick = function () {
+          input.value = this.dataset.date;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+          close();
+        };
+        grid.append(b);
+        d.setDate(d.getDate() + 1);
+      }
+      var legend = el('div', 'sc-cal-legend');
+      legend.append(el('span', 'sc-cal-key sc-cal-key-few', T.lFew), el('span', 'sc-cal-key sc-cal-key-no', T.lNo));
+      cal.append(head, grid, legend);
+    }
+    function open() { if (input.value) month = parse(input.value); month && month.setDate(1); cal.hidden = false; draw(); toggle.textContent = T.hide; toggle.setAttribute('aria-expanded', 'true'); }
+    function close() { cal.hidden = true; toggle.textContent = T.show; toggle.setAttribute('aria-expanded', 'false'); }
+    toggle.addEventListener('click', function () { cal.hidden ? open() : close(); });
     input.addEventListener('change', function () { check(); if (input.value) load().then(check); });
     first.then(check);
+    onLoad(check);
     return check;
   }
-  return { isFull: isFull, watch: watch, message: MSG };
+
+  // While orders are paused: shows the shop's message (English pages: a fixed sentence) and disables the button.
+  function pause(box, button) {
+    onLoad(function () {
+      if (!S.paused) return;
+      box.querySelector('[data-msg]').textContent = LANG === 'es' && S.pauseMsg ? S.pauseMsg : box.dataset.fallback;
+      box.hidden = false;
+      button.disabled = true;
+    });
+  }
+
+  return { status: status, message: message, few: few, watch: watch, onLoad: onLoad, pause: pause,
+    cfg: function () { return S; }, paused: function () { return S.paused; } };
 })();
 </script>
 {{ end }}
