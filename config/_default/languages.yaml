@@ -1,6 +1,21 @@
-# Spanish only.
+# Spanish is the default, at the site root. English pages sit next to the Spanish ones as <name>.en.md
+# and are served under /en/.
 es:
   locale: es-cr
-  label: ESP
+  label: ES
   title: Sé Café
   weight: 1
+en:
+  locale: en-us
+  label: EN
+  title: Sé Café
+  weight: 2
+  params:
+    hugoblox:
+      identity:
+        tagline: "Handcrafted coffee-based pastry"
+        description: "Sé Café: handcrafted coffee-based pastry in Frailes, Desamparados (Costa Rica). Chocolates, custom cakes, dessert tables and vegan options."
+      header:
+        cta:
+          text: "Place an order"
+          url: "/orders/#formulario"

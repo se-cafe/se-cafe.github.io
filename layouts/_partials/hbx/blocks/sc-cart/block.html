@@ -1,0 +1,336 @@
+{{/* Cart page (content/carrito/). Shows the cart kept in the browser by hooks/body-end/sc-cart.html, lets the
+     visitor change quantities and notes, computes the total from data/products.yaml (sc/cart-catalog.html), and
+     collects name, date and delivery. Two ways to send the order, both in Spanish for the shop:
+       1. "Enviar pedido por WhatsApp" opens wa.me with the order written out (a wa.me link can carry text only,
+          not a file);
+       2. "Compartir PDF" draws the order on canvases, wraps them in a PDF built here (no library) and opens the
+          phone's share sheet (pick WhatsApp and the Sé Café chat); on a computer it downloads the PDF.
+     content: title, text. */}}
+{{ $c := .wcBlock.content | default dict }}
+{{ $shop := partial "sc/data.html" "shop" }}
+{{ $catalog := partial "sc/cart-catalog.html" }}
+{{ $logo := "" }}{{ with resources.Get "media/logo-se-cafe.png" }}{{ $logo = (.Resize "360x png").RelPermalink }}{{ end }}
+{{ $catPage := site.GetPage "/catalogo" }}
+<div class="sc-wrap not-prose sc-cartpage" id="sc-cartpage"
+  data-wa="{{ hugo.Data.shop.whatsapp }}" data-phone="{{ hugo.Data.shop.phone }}" data-ig="{{ hugo.Data.shop.instagram_handle }}"
+  data-logo="{{ $logo }}" data-lang="{{ site.Language.Lang }}">
+  {{ with $c.title }}<h2 class="sc-h2">{{ . }}</h2>{{ end }}
+  {{ with $c.text }}<div class="sc-lead">{{ . | markdownify }}</div>{{ end }}
+
+  <div class="sc-cart-empty" id="sc-cart-empty" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17" cy="20.5" r="1.3"/></svg>
+    <p>{{ i18n "sc_cart_empty" }}</p>
+    {{ with $catPage }}<a class="sc-btn sc-btn-primary" href="{{ .RelPermalink }}">{{ i18n "sc_cart_browse" }}</a>{{ end }}
+  </div>
+
+  <div class="sc-cart-layout" id="sc-cart-full" hidden>
+    <div>
+      <ul class="sc-cart-list" id="sc-cart-list"></ul>
+      {{ with $catPage }}<a class="sc-link-back" href="{{ .RelPermalink }}">← {{ i18n "sc_keep" }}</a>{{ end }}
+    </div>
+
+    <aside class="sc-cart-side">
+      <div class="sc-cart-total">
+        <span>{{ i18n "sc_total" }}</span>
+        <strong id="sc-cart-total"></strong>
+      </div>
+      <p class="sc-note" id="sc-cart-tbc" hidden>{{ i18n "sc_total_tbc" }}</p>
+      <p class="sc-note">{{ i18n "sc_total_note" }}</p>
+
+      <form class="sc-cart-form" id="sc-cart-form" novalidate>
+        <h3 class="sc-h3">{{ i18n "sc_cart_details" }}</h3>
+        <div class="sc-field">
+          <label for="sc-c-name">{{ i18n "sc_f_name" }} *</label>
+          <input id="sc-c-name" name="name" autocomplete="name" required>
+        </div>
+        <div class="sc-field">
+          <label for="sc-c-date">{{ i18n "sc_f_date" }} *</label>
+          <input id="sc-c-date" name="date" type="date" required>
+        </div>
+        <fieldset class="sc-field">
+          <legend>{{ i18n "sc_f_delivery" }} *</legend>
+          <div class="sc-radios">
+            {{ range $i, $d := $shop.delivery }}
+            <label><input type="radio" name="delivery" value="{{ (index hugo.Data.shop.delivery $i).title }}" required> {{ $d.title }}</label>
+            {{ end }}
+          </div>
+        </fieldset>
+        <div class="sc-field">
+          <label for="sc-c-notes">{{ i18n "sc_general_notes" }}</label>
+          <textarea id="sc-c-notes" name="notes" rows="3" placeholder="{{ i18n "sc_general_notes_ph" }}"></textarea>
+        </div>
+        <p class="sc-form-error" id="sc-cart-error" hidden>{{ i18n "sc_f_error" }}</p>
+        <button class="sc-btn sc-btn-primary sc-btn-lg sc-btn-block" type="button" id="sc-send-wa">{{ i18n "sc_c_send" }}</button>
+        <button class="sc-btn sc-btn-lg sc-btn-block" type="button" id="sc-send-pdf">{{ i18n "sc_c_pdf" }}</button>
+        <p class="sc-note">{{ i18n "sc_c_pdf_hint" }}</p>
+        <button class="sc-link-btn" type="button" id="sc-cart-clear" data-again="{{ i18n "sc_clear_again" }}">{{ i18n "sc_clear" }}</button>
+      </form>
+    </aside>
+  </div>
+</div>
+<script type="application/json" id="sc-cart-data">{{ $catalog | jsonify | safeJS }}</script>
+<script>
+// Waits for the page to load: window.SCCart is defined by hooks/body-end/sc-cart.html, after this block.
+document.addEventListener('DOMContentLoaded', function () {
+  var root = document.getElementById('sc-cartpage');
+  if (!root || !window.SCCart) return;
+  var C = window.SCCart, CAT = JSON.parse(document.getElementById('sc-cart-data').textContent || '{}');
+  var T = {
+    each: '{{ i18n "sc_each" }}', tbc: '{{ i18n "sc_to_confirm" }}', notes: '{{ i18n "sc_notes" }}',
+    notesPh: '{{ i18n "sc_notes_ph" }}', remove: '{{ i18n "sc_remove" }}', qty: '{{ i18n "sc_qty" }}'
+  };
+  var list = document.getElementById('sc-cart-list'), form = document.getElementById('sc-cart-form');
+  var INFO = 'sc-cart-info';
+
+  // ---------- Cart lines ----------
+  function lines() {
+    return C.load().map(function (x, i) {
+      var p = CAT[x.id]; if (!p) return null;
+      var o = x.opt >= 0 ? p.options[x.opt] : null;
+      var price = o && o.price != null ? o.price : null;
+      return { i: i, x: x, p: p, o: o, price: price, sub: price != null ? price * x.qty : null };
+    }).filter(Boolean);
+  }
+  function totals(ls) {
+    return { total: ls.reduce(function (s, l) { return s + (l.sub || 0); }, 0), tbc: ls.some(function (l) { return l.sub == null; }) };
+  }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  function render() {
+    var ls = lines();
+    // drop entries whose product is gone from the catalogue
+    if (ls.length !== C.load().length) { C.save(ls.map(function (l) { return l.x; })); ls = lines(); }
+    document.getElementById('sc-cart-empty').hidden = ls.length > 0;
+    document.getElementById('sc-cart-full').hidden = ls.length === 0;
+    list.innerHTML = '';
+    ls.forEach(function (l) {
+      var li = el('li', 'sc-cart-item');
+      var img = el('div', 'sc-cart-thumb');
+      if (l.p.img) { var im = el('img'); im.src = l.p.img; im.alt = ''; img.append(im); } else img.classList.add('sc-cart-thumb-ph');
+      var main = el('div', 'sc-cart-main');
+      var head = el('div', 'sc-cart-head');
+      var name = el('div', 'sc-cart-name'); name.append(el('strong', null, l.p.name));
+      if (l.o) name.append(el('span', 'sc-cart-opt', l.o.label));
+      head.append(name, el('span', 'sc-cart-sub', l.sub != null ? C.money(l.sub) : T.tbc));
+      var row = el('div', 'sc-cart-row');
+      var q = el('div', 'sc-qty sc-qty-sm');
+      var minus = el('button', null, '−'), plus = el('button', null, '+'), inp = el('input');
+      minus.type = plus.type = 'button'; minus.setAttribute('aria-label', '−'); plus.setAttribute('aria-label', '+');
+      inp.type = 'number'; inp.min = 1; inp.max = 99; inp.value = l.x.qty; inp.inputMode = 'numeric'; inp.setAttribute('aria-label', T.qty);
+      q.append(minus, inp, plus);
+      row.append(q);
+      if (l.price != null) row.append(el('span', 'sc-cart-each', C.money(l.price) + ' ' + T.each));
+      var rm = el('button', 'sc-link-btn sc-cart-rm', T.remove); rm.type = 'button';
+      row.append(rm);
+      var nt = el('textarea', 'sc-cart-notes'); nt.rows = 1; nt.placeholder = T.notes + ': ' + T.notesPh; nt.value = l.x.notes || '';
+      nt.setAttribute('aria-label', T.notes);
+      main.append(head, row, nt);
+      li.append(img, main);
+      list.append(li);
+
+      function setQty(v) { var c = C.load(); c[l.i].qty = Math.max(1, Math.min(99, v || 1)); C.save(c); render(); }
+      minus.onclick = function () { setQty(l.x.qty - 1); };
+      plus.onclick = function () { setQty(l.x.qty + 1); };
+      inp.onchange = function () { setQty(parseInt(inp.value, 10)); };
+      rm.onclick = function () { var c = C.load(); c.splice(l.i, 1); C.save(c); render(); };
+      nt.oninput = function () { var c = C.load(); c[l.i].notes = nt.value; C.save(c); autosize(nt); };
+      autosize(nt);
+    });
+    var t = totals(ls);
+    document.getElementById('sc-cart-total').textContent = C.money(t.total) + (t.tbc ? ' +' : '');
+    document.getElementById('sc-cart-tbc').hidden = !t.tbc;
+  }
+  function autosize(t) { requestAnimationFrame(function () { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }); }
+
+  // ---------- Customer details (kept in the browser too) ----------
+  var date = document.getElementById('sc-c-date');
+  var d0 = new Date(); date.min = new Date(d0.getTime() - d0.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  try {
+    var saved = JSON.parse(localStorage.getItem(INFO) || '{}');
+    ['name', 'date', 'notes'].forEach(function (k) { if (saved[k]) form.elements[k].value = saved[k]; });
+    if (saved.delivery) form.querySelectorAll('[name=delivery]').forEach(function (r) { r.checked = r.value === saved.delivery; });
+  } catch (e) {}
+  function info() {
+    var d = form.querySelector('[name=delivery]:checked');
+    return { name: form.elements.name.value.trim(), date: form.elements.date.value, delivery: d ? d.value : '', notes: form.elements.notes.value.trim() };
+  }
+  form.addEventListener('input', function () { try { localStorage.setItem(INFO, JSON.stringify(info())); } catch (e) {} });
+  function valid() {
+    var f = info(), ok = f.name && f.date && f.delivery;
+    document.getElementById('sc-cart-error').hidden = !!ok;
+    if (!ok) (form.elements.name.value.trim() ? (f.date ? form.querySelector('[name=delivery]') : date) : form.elements.name).focus();
+    return ok;
+  }
+
+  // ---------- The order, always in Spanish for the shop ----------
+  function moneyEs(n) { return '₡' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+  function dateEs(s) { var p = s.split('-'); return new Date(+p[0], p[1] - 1, +p[2]).toLocaleDateString('es-CR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+  var REF = null;   // one reference per visit, shared by the message and the PDF
+  function ref() { return REF || (REF = newRef()); }
+  function newRef() { var d = new Date(), z = function (n) { return String(n).padStart(2, '0'); }; return 'SC-' + String(d.getFullYear()).slice(2) + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()); }
+
+  function message(ls, f, r) {
+    var t = totals(ls), m = ['¡Hola Sé Café! Quisiera hacer este pedido (' + r + '):', ''];
+    ls.forEach(function (l) {
+      m.push('• ' + l.x.qty + ' × ' + l.p.name_es + (l.o ? ' (' + l.o.label_es + ')' : '') + ' — ' + (l.sub != null ? moneyEs(l.sub) : 'precio a confirmar'));
+      if ((l.x.notes || '').trim()) m.push('   Nota: ' + l.x.notes.trim());
+    });
+    m.push('', 'Total: ' + moneyEs(t.total) + (t.tbc ? ' + productos con precio a confirmar' : ''));
+    m.push('Nombre: ' + f.name, 'Fecha de entrega: ' + dateEs(f.date), 'Entrega: ' + f.delivery);
+    if (f.notes) m.push('Notas: ' + f.notes);
+    m.push('', 'Les envío el PDF del pedido en este chat.');
+    if (root.dataset.lang !== 'es') m.push('(Escribo desde la versión en inglés de la página.)');
+    return m.join('\n');
+  }
+
+  document.getElementById('sc-send-wa').addEventListener('click', function () {
+    if (!valid()) return;
+    var url = 'https://wa.me/' + root.dataset.wa + '?text=' + encodeURIComponent(message(lines(), info(), ref()));
+    window.open(url, '_blank', 'noopener');
+  });
+
+  // ---------- PDF: the order drawn on A4 canvases (150 dpi), embedded as JPEG pages ----------
+  var logo = new Image(); if (root.dataset.logo) logo.src = root.dataset.logo;
+  var FONT_B = getComputedStyle(document.body).fontFamily;
+  var FONT_H = getComputedStyle(document.querySelector('.sc-h2') || document.body).fontFamily;
+  var RED = '#a8102a', INK = '#1b1b1b', MUTED = '#6b6b6b', SOFT = '#fbecec', LINE = '#e6d3d3';
+  var PW = 1240, PH = 1754, M = 100;
+
+  function drawOrder(ls, f, r) {
+    var pages = [], g, y;
+    function page() {
+      var cv = document.createElement('canvas'); cv.width = PW; cv.height = PH;
+      g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, PW, PH); g.textBaseline = 'alphabetic';
+      pages.push(cv); y = M;
+    }
+    function font(w, s, fam) { g.font = w + ' ' + s + 'px ' + (fam || FONT_B); }
+    function text(s, x, yy, color, align) { g.fillStyle = color || INK; g.textAlign = align || 'left'; g.fillText(s, x, yy); }
+    function wrap(s, maxW) {
+      var out = [];
+      String(s).split('\n').forEach(function (para) {
+        var line = '';
+        para.split(/\s+/).forEach(function (w) {
+          var t = line ? line + ' ' + w : w;
+          if (g.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t;
+        });
+        out.push(line);
+      });
+      return out;
+    }
+    function need(h) { if (y + h > PH - M - 60) { page(); tableHead(); } }
+    var X = { name: M, qty: 760, unit: 930, sub: PW - M };
+    function tableHead() {
+      g.fillStyle = SOFT; g.fillRect(M - 20, y, PW - 2 * M + 40, 56);
+      font('700', 24); var yy = y + 37;
+      text('Producto', X.name, yy, RED); text('Cant.', X.qty, yy, RED, 'center'); text('Precio', X.unit + 60, yy, RED, 'right'); text('Subtotal', X.sub, yy, RED, 'right');
+      y += 80;
+    }
+
+    page();
+    // header
+    if (logo.complete && logo.naturalWidth) { var lh = 170, lw = lh * logo.naturalWidth / logo.naturalHeight; g.drawImage(logo, M, y - 10, lw, lh); }
+    font('600', 64, FONT_H); text('Pedido', PW - M, y + 60, INK, 'right');
+    font('400', 26); text(r, PW - M, y + 105, MUTED, 'right');
+    text(new Date().toLocaleDateString('es-CR', { day: 'numeric', month: 'long', year: 'numeric' }), PW - M, y + 142, MUTED, 'right');
+    y += 200;
+    g.fillStyle = RED; g.fillRect(M, y, PW - 2 * M, 4); y += 60;
+
+    // customer
+    [['Nombre', f.name], ['Fecha de entrega', dateEs(f.date)], ['Entrega', f.delivery]].concat(f.notes ? [['Notas', f.notes]] : []).forEach(function (kv) {
+      font('700', 26); text(kv[0], M, y, MUTED);
+      font('400', 28); var ws = wrap(kv[1], PW - 2 * M - 300);
+      ws.forEach(function (w, i) { text(w, M + 300, y + i * 40, INK); });
+      y += 40 * ws.length + 14;
+    });
+    y += 30;
+
+    // items
+    tableHead();
+    ls.forEach(function (l) {
+      font('700', 28); var nameLines = wrap(l.p.name_es, X.qty - X.name - 90);
+      font('italic 400', 24); var noteLines = (l.x.notes || '').trim() ? wrap('Nota: ' + l.x.notes.trim(), X.qty - X.name - 90) : [];
+      var h = nameLines.length * 38 + (l.o ? 34 : 0) + noteLines.length * 32 + 30;
+      need(h);
+      var y0 = y + 30;
+      font('700', 28); nameLines.forEach(function (w, i) { text(w, X.name, y0 + i * 38); });
+      var yy = y0 + nameLines.length * 38;
+      if (l.o) { font('400', 24); text(l.o.label_es, X.name, yy - 4, MUTED); yy += 34; }
+      font('italic 400', 24); noteLines.forEach(function (w, i) { text(w, X.name, yy - 4 + i * 32, MUTED); });
+      font('400', 28);
+      text(String(l.x.qty), X.qty, y0, INK, 'center');
+      if (l.price != null) text(moneyEs(l.price), X.unit + 60, y0, INK, 'right');
+      font('700', 28); text(l.sub != null ? moneyEs(l.sub) : 'A confirmar', X.sub, y0, l.sub != null ? INK : RED, 'right');
+      y += h;
+      g.fillStyle = LINE; g.fillRect(M, y, PW - 2 * M, 2); y += 6;
+    });
+
+    // total
+    var t = totals(ls);
+    need(200);
+    y += 30;
+    g.fillStyle = RED; roundRect(g, PW - M - 520, y, 520, 100, 24); g.fill();
+    font('700', 30); text('Total', PW - M - 490, y + 63, '#fff');
+    font('700', 44); text(moneyEs(t.total) + (t.tbc ? ' +' : ''), PW - M - 30, y + 66, '#fff', 'right');
+    y += 140;
+    font('400', 24);
+    var foot = (t.tbc ? 'El total no incluye los productos con precio a confirmar. ' : '') + 'Sé Café confirma el precio final, la disponibilidad y el costo de envío por WhatsApp.';
+    wrap(foot, PW - 2 * M).forEach(function (w) { text(w, PW - M, y, MUTED, 'right'); y += 34; });
+
+    // footer on every page
+    pages.forEach(function (cv, i) {
+      g = cv.getContext('2d');
+      g.fillStyle = LINE; g.fillRect(M, PH - M - 30, PW - 2 * M, 2);
+      font('400', 22);
+      text('Sé Café · WhatsApp ' + root.dataset.phone + ' · Instagram ' + root.dataset.ig, M, PH - M + 10, MUTED);
+      text('Página ' + (i + 1) + ' de ' + pages.length, PW - M, PH - M + 10, MUTED, 'right');
+    });
+    return pages;
+  }
+  function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+
+  function pdf(canvases) {
+    var enc = new TextEncoder(), parts = [], offs = [], len = 0, W = 595.28, H = 841.89, n = canvases.length;
+    function put(x) { var b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; }
+    function obj(k, body) { offs[k] = len; put(k + ' 0 obj\n'); body.forEach(put); put('\nendobj\n'); }
+    put(new Uint8Array([37, 80, 68, 70, 45, 49, 46, 52, 10, 37, 226, 227, 207, 211, 10]));   // %PDF-1.4 + binary marker
+    var kids = []; for (var i = 0; i < n; i++) kids.push((3 + 3 * i) + ' 0 R');
+    obj(1, ['<< /Type /Catalog /Pages 2 0 R >>']);
+    obj(2, ['<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + n + ' >>']);
+    canvases.forEach(function (cv, i) {
+      var b64 = cv.toDataURL('image/jpeg', 0.9).split(',')[1], bin = atob(b64), data = new Uint8Array(bin.length);
+      for (var j = 0; j < bin.length; j++) data[j] = bin.charCodeAt(j);
+      var p = 3 + 3 * i, cs = 'q ' + W + ' 0 0 ' + H + ' 0 0 cm /Im' + i + ' Do Q';
+      obj(p, ['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + W + ' ' + H + '] /Resources << /XObject << /Im' + i + ' ' + (p + 1) + ' 0 R >> >> /Contents ' + (p + 2) + ' 0 R >>']);
+      obj(p + 1, ['<< /Type /XObject /Subtype /Image /Width ' + cv.width + ' /Height ' + cv.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + data.length + ' >>\nstream\n', data, '\nendstream']);
+      obj(p + 2, ['<< /Length ' + cs.length + ' >>\nstream\n' + cs + '\nendstream']);
+    });
+    var xref = len, size = 3 + 3 * n, x = 'xref\n0 ' + size + '\n0000000000 65535 f \n';
+    for (var k = 1; k < size; k++) x += String(offs[k]).padStart(10, '0') + ' 00000 n \n';
+    put(x + 'trailer\n<< /Size ' + size + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+
+  // Everything below runs synchronously inside the click, so the phone still allows the share sheet.
+  document.getElementById('sc-send-pdf').addEventListener('click', function () {
+    if (!valid()) return;
+    var r = ref(), blob = pdf(drawOrder(lines(), info(), r)), name = 'pedido-se-cafe-' + r.slice(3) + '.pdf';
+    var file = new File([blob], name, { type: 'application/pdf' });
+    var phone = window.matchMedia('(pointer: coarse)').matches;
+    if (phone && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: 'Pedido Sé Café ' + r }).catch(function () {});
+    } else {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+    }
+  });
+
+  var clr = document.getElementById('sc-cart-clear'), clrText = clr.textContent, armed = false;
+  clr.addEventListener('click', function () {
+    if (!armed) { armed = true; clr.textContent = clr.dataset.again; setTimeout(function () { armed = false; clr.textContent = clrText; }, 4000); return; }
+    C.save([]); render();
+  });
+
+  window.addEventListener('storage', render);
+  render();
+});
+</script>

@@ -13,7 +13,7 @@
   {{ if $c.form }}
     {{ with $c.form_title }}<h3 class="sc-h2 sc-form-title" id="formulario">{{ . }}</h3>{{ end }}
     {{ partial "sc/order-form.html" . }}
-    <p class="sc-note sc-mt">¿Preferís escribirnos directamente?</p>
+    <p class="sc-note sc-mt sc-prefer">{{ i18n "sc_prefer_direct" }}</p>
   {{ end }}
   <div class="sc-center">{{ partial "sc/contact-buttons.html" (dict "msg" ($c.whatsapp_message | default "Hola Sé Café, quisiera hacer un pedido.")) }}</div>
 </div>

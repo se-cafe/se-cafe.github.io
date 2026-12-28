@@ -10,7 +10,7 @@
 {{ $anim := $c.animation | default "snow" }}
 {{ if eq $c.animation false }}{{ $anim = "" }}{{ end }}
 {{ $all := slice }}
-{{ range hugo.Data.products.categories }}{{ range .items }}{{ $all = $all | append . }}{{ end }}{{ end }}
+{{ range (partial "sc/data.html" "products").categories }}{{ range .items }}{{ $all = $all | append . }}{{ end }}{{ end }}
 <div class="sc-banner not-prose{{ with $anim }} sc-anim-{{ . }}{{ end }}" id="sc-banner"{{ with $c.hide_after }} data-hide-after="{{ . }}"{{ end }}>
   {{ if eq $anim "snow" }}
   <div class="sc-snow" aria-hidden="true">
@@ -29,7 +29,7 @@
       {{ with $c.eyebrow }}<p class="sc-banner-eyebrow">{{ . }}</p>{{ end }}
       <h2 class="sc-banner-title">
         {{ if eq $anim "snow" }}<span class="sc-gift" aria-hidden="true">{{ partial "sc/gift.html" . }}</span>{{ end }}
-        {{ $c.title | default "Especiales navideños" }}
+        {{ $c.title | default (i18n "sc_holiday_title") }}
       </h2>
       {{ with $c.text }}<div class="sc-banner-text">{{ . | markdownify }}</div>{{ end }}
       {{ with $c.buttons }}
@@ -43,7 +43,7 @@
       {{ range . }}
         {{ $name := . }}
         {{ range where $all "name" $name }}
-        <a class="sc-banner-item" href="{{ "/catalogo/" | relURL }}">
+        <a class="sc-banner-item" href="{{ with site.GetPage "/catalogo" }}{{ .RelPermalink }}{{ end }}">
           <div class="sc-banner-img">{{ partial "sc/image.html" (dict "file" (cond (ne .image "") (printf "products/%s" .image) "") "size" "400x400" "alt" .name) }}</div>
           <div class="sc-banner-item-text"><strong>{{ .name }}</strong>{{ with .price }}<span>{{ . }}</span>{{ end }}</div>
         </a>
@@ -53,8 +53,8 @@
     {{ end }}
   </div>
   {{ if $anim }}
-  <button class="sc-anim-toggle" type="button" aria-pressed="false" title="Pausar la animación">
-    <span class="sc-anim-pause">Pausar animación</span><span class="sc-anim-play">Activar animación</span>
+  <button class="sc-anim-toggle" type="button" aria-pressed="false" title="{{ i18n "sc_pause" }}">
+    <span class="sc-anim-pause">{{ i18n "sc_pause" }}</span><span class="sc-anim-play">{{ i18n "sc_play" }}</span>
   </button>
   {{ end }}
 </div>

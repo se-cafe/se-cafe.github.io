@@ -1,0 +1,9 @@
+# English overrides of data/shop.yaml (only the fields that change). Keep delivery in the same order.
+tagline: "Handcrafted coffee-based pastry"
+delivery:
+  - title: "Personal delivery"
+    text: "In Frailes and nearby."
+  - title: "Pick-up"
+    text: "Arrange the pick-up with us and we'll send you the address."
+  - title: "Courier"
+    text: "We send it to you by courier."

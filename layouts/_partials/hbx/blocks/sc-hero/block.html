@@ -1,7 +1,7 @@
 {{/* Sé Café hero: logo (content.logo), tagline, text and buttons on the left, a photo
      (content.image) on the right. Files in assets/media/. Stacks on phones. */}}
 {{ $c := .wcBlock.content | default dict }}
-{{ $shop := hugo.Data.shop }}
+{{ $shop := (partial "sc/data.html" "shop") }}
 <div class="sc-hero not-prose">
   <div class="sc-hero-inner">
     <div class="sc-hero-copy">
@@ -23,7 +23,7 @@
       {{ end }}
     </div>
     {{ with $c.image }}
-    <div class="sc-hero-photo">{{ partial "sc/image.html" (dict "file" . "size" "900x1100" "alt" ($c.image_alt | default $shop.name)) }}</div>
+    <div class="sc-hero-media">{{ partial "sc/deco-hero.html" . }}<div class="sc-hero-photo">{{ partial "sc/image.html" (dict "file" . "size" "900x1100" "alt" ($c.image_alt | default $shop.name)) }}</div></div>
     {{ end }}
   </div>
 </div>

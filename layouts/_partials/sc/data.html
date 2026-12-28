@@ -1,0 +1,7 @@
+{{/* Language-aware data: returns hugo.Data.<name>, merged with hugo.Data.<name>_<lang> for languages other
+     than Spanish (e.g. data/shop_en.yaml overrides some fields; data/products_en.yaml replaces the list).
+     Usage: partial "sc/data.html" "shop" */}}
+{{ $d := index hugo.Data . }}
+{{ $lang := site.Language.Lang }}
+{{ if ne $lang "es" }}{{ with index hugo.Data (printf "%s_%s" . $lang) }}{{ $d = merge $d . }}{{ end }}{{ end }}
+{{ return $d }}

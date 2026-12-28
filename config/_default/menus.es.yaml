@@ -14,3 +14,6 @@ main:
   - name: Contacto
     url: '/contacto/'
     weight: 50
+  - name: Carrito
+    url: '/carrito/'
+    weight: 60

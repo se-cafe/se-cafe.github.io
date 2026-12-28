@@ -1,0 +1,76 @@
+# English version of data/products.yaml. Keep categories, items and options in the SAME ORDER as the Spanish
+# file: the order form and the cart take the Spanish name, option and price of the item in the same position
+# (option prices live only in the Spanish file; here options carry just their English label).
+categories:
+  - name: "Chocolates and coffee treats"
+    items:
+      - name: "Alfajores"
+        description: "Vanilla cookies filled with coffee ganache and coated in chocolate."
+        price: "₡2,000 · box of 3: ₡5,000"
+        options:
+          - label: "Single"
+          - label: "Box of 3"
+        image: "alfajores.jpg"
+        featured: true
+      - name: "Filled chocolates"
+        description: "Filled with coffee ganache, dulce de leche or jam."
+        price: "2 for ₡1,500 · box of 5: ₡3,200"
+        options:
+          - label: "2 pieces"
+          - label: "Box of 5"
+        image: "chocolates-rellenos.jpg"
+        featured: true
+      - name: "Brownies"
+        description: "Made with coffee-husk flour and decorated in fondant. Box of 2."
+        price: "₡2,500"
+        options:
+          - label: "Box of 2"
+        image: "brownies.jpg"
+        featured: true
+      - name: "Coffee meringues"
+        description: "With walnuts and chocolate. Pack of 3."
+        price: "₡500"
+        options:
+          - label: "Pack of 3"
+        image: "suspiros-cafe.jpg"
+        featured: true
+      - name: "Vanilla cookies"
+        description: "7 cookies. With an enamel mug: ₡5,000 (mug on its own, ₡2,500)."
+        price: "₡3,000"
+        options:
+          - label: "7 cookies"
+          - label: "7 cookies with an enamel mug"
+          - label: "Enamel mug on its own"
+        image: "galletas-jarra.jpg"
+  - name: "Gifts"
+    items:
+      - name: "Santa suit"
+        description: "1 alfajor, 2 brownies, 7 cookies, 2 chocolates and an enamel mug."
+        price: "₡10,200"
+        options:
+          - label: "Full gift"
+        image: "traje-de-santa.jpg"
+      - name: "Alfajores and chocolates"
+        description: "Box with coffee-ganache and dulce de leche fillings."
+        price: "₡7,500"
+        options:
+          - label: "Box"
+        image: ""
+      - name: "Custom gifts"
+        description: "Sweet, pretty treats to give to your groups."
+        price: "On request"
+        image: ""
+  - name: "For your events"
+    items:
+      - name: "Custom cakes"
+        description: "Unique, hyper-realistic designs, sculpted by hand, with delicious flavours."
+        price: "Made to order"
+        image: ""
+      - name: "Dessert tables"
+        description: "Tailored to your needs and your guests'."
+        price: "Made to order"
+        image: ""
+      - name: "Vegan options"
+        description: "Ask us about the vegan options available."
+        price: ""
+        image: ""

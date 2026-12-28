@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Website for Sé Café (a café and bakery), Spanish only, built on Hugo Blox Kit (`blox` module, Tailwind v4)
+Website for Sé Café (a café and bakery), in Spanish (default, at the root) and English (under `/en/`), built on Hugo Blox Kit (`blox` module, Tailwind v4)
 and published to GitHub Pages at https://se-cafe.github.io by `.github/workflows/hugo.yml` (Hugo 0.169.0
 pinned there). Structure and theme fixes follow César's personal site (`profile_documents/website_hugo`).
 
@@ -34,6 +34,28 @@ hugo --gc --minify
   palettes under `[data-theme-pack=<name>]`, and a script that sets that attribute on the season's dates in the
   visitor's browser (so no rebuild is needed each year). Preview with `?paleta=rojo` or `?paleta=menta`.
 - Fonts `data/fonts/obrador.yaml` (Fraunces + Nunito Sans). Site icon `assets/media/icon.png`, the logo heart, rendered by `figure_src/icon.html`.
+- English: each page has an `index.en.md` twin with an English `slug:` (catalogue, orders, about, contact);
+  menus in `config/_default/menus.es.yaml` and `menus.en.yaml`; English identity and header CTA in
+  `languages.yaml`; template strings in `i18n/es.yaml` and `i18n/en.yaml` (`sc_*` keys). Data is read with
+  `partial "sc/data.html" "shop"` (or `"products"`), which merges `data/shop_en.yaml` / `products_en.yaml`
+  over the Spanish file on English pages: keep their lists in the same order as the Spanish ones. The order
+  form always sends its WhatsApp message in Spanish (option values are the Spanish names).
+- Decoration: `sc/deco-hero.html` (blob, dashed ring, dot grid, beans and a turning "hecho a mano" badge
+  around the hero photo), an ornament under `.sc-h2` titles, wavy edges and a sparse bean pattern on
+  `band` sections, and a bean watermark on product cards. All are CSS masks coloured with `--sc-*`, so they
+  follow the palette and dark mode.
+- Cart: `sc-add` buttons on the product cards (`sc/product-card.html`) open a dialog (option, quantity, notes)
+  from `hooks/body-end/sc-cart.html`, which also draws the floating cart button and keeps the cart in
+  localStorage `sc-cart` as `{id, opt, qty, notes}` (id = anchorized Spanish name, opt = option index). Prices
+  are the `options:` of `data/products.yaml` (numbers; items without options are "precio a confirmar",
+  `cart: false` hides the button); `products_en.yaml` holds only the option labels, same order. The cart page
+  (`content/carrito/`, block `sc-cart`) recomputes totals from `sc/cart-catalog.html`, sends a Spanish wa.me
+  message, and builds the order PDF in the browser: drawn on A4 canvases and wrapped as JPEG pages by a small
+  PDF writer in the block (no library), so all text is an image. A wa.me link cannot carry a file, so the PDF
+  is a second step: the phone share sheet (`navigator.share`, pick WhatsApp) or a download on a computer.
+- Header: frosted translucent bar, pill-shaped menu links, and on phones a floating rounded menu card
+  (style taken from leeannvidal/personal_website `navbar_debug.css`). Phone rules are in the "Phone layout"
+  part of `custom.css` (header CTA hidden below 1024px, as the menu card has it).
 - Theme bug fixes copied from the personal site: `layouts/_partials/functions/build_links.html` (Hugo
   0.161+ nil map), `functions/typography.html` (Google Fonts weights joined with `;`), `site_footer.html`
   (no Hugo Blox credit line). Re-check after `hugo mod get -u`.
@@ -44,5 +66,5 @@ Content comes from the shop's Instagram (@_se_cafe: bio, Info and delivery highl
 catalogue at secafe.my.canva.site (products, colón prices, address, WhatsApp). Photos in `assets/media/products/`
 (also copied to `assets/media/instagram/`) are from that catalogue; `logo-se-cafe.png` is the shop logo.
 Costa Rican Spanish with voseo ("pedilos", "escribinos"), prices in colones (₡).
-Pages: Inicio, Catálogo (`/catalogo/`), Pedidos, Nosotros, Contacto. The business works by order, so `hours`
+Pages: Inicio, Catálogo (`/catalogo/`), Pedidos, Nosotros, Contacto, Carrito (`/carrito/`). The business works by order, so `hours`
 in `data/shop.yaml` is empty and the hours panel is hidden. Products without a photo show a drawn placeholder.

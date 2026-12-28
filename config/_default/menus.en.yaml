@@ -1,0 +1,19 @@
+main:
+  - name: Home
+    url: '/en/'
+    weight: 10
+  - name: Catalogue
+    url: '/en/catalogue/'
+    weight: 20
+  - name: Orders
+    url: '/en/orders/'
+    weight: 30
+  - name: About
+    url: '/en/about/'
+    weight: 40
+  - name: Contact
+    url: '/en/contact/'
+    weight: 50
+  - name: Cart
+    url: '/en/cart/'
+    weight: 60

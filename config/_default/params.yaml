@@ -26,11 +26,11 @@ hugoblox:
     enable: true
     style: navbar
     sticky: true
-    align: left
+    align: center
     search: false
     theme_toggle: true
     theme_picker: false
-    language_switcher: false
+    language_switcher: true
     cta:
       enable: true
       text: "Hacer un pedido"
@@ -38,7 +38,7 @@ hugoblox:
 
   footer:
     style: minimal
-    language_switcher: false
+    language_switcher: true
     text: ""
 
   copyright:

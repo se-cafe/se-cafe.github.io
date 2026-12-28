@@ -1,11 +1,20 @@
-{{/* One product card. Context: an item of data/products.yaml. */}}
+{{/* One product card. Context: dict "item" (the item in the page's language) and "es" (the same item in
+     data/products.yaml, which holds the cart options and their prices). Unless the item has cart: false,
+     the card gets an "add to cart" button that opens the dialog of hooks/body-end/sc-cart.html. */}}
+{{ $it := .item }}{{ $es := .es | default .item }}
 <article class="sc-card">
-  <div class="sc-card-img">{{ partial "sc/image.html" (dict "file" (cond (ne .image "") (printf "products/%s" .image) "") "size" "800x600" "alt" .name "label" "Foto próximamente") }}</div>
+  <div class="sc-card-img">{{ partial "sc/image.html" (dict "file" (cond (ne $it.image "") (printf "products/%s" $it.image) "") "size" "800x600" "alt" $it.name "label" (i18n "sc_photo_soon")) }}</div>
   <div class="sc-card-body">
     <div class="sc-card-head">
-      <h3>{{ .name }}</h3>
-      {{ with .price }}<span class="sc-price">{{ . }}</span>{{ end }}
+      <h3>{{ $it.name }}</h3>
+      {{ with $it.price }}<span class="sc-price">{{ . }}</span>{{ end }}
     </div>
-    {{ with .description }}<p>{{ . }}</p>{{ end }}
+    {{ with $it.description }}<p>{{ . }}</p>{{ end }}
+    {{ if ne $es.cart false }}
+    <button class="sc-add" type="button" data-id="{{ $es.name | anchorize }}" data-name="{{ $it.name }}"
+      data-options="{{ partial "sc/cart-options.html" (dict "item" $it "es" $es) | jsonify }}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ i18n "sc_add" }}
+    </button>
+    {{ end }}
   </div>
 </article>

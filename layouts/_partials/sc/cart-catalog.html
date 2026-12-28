@@ -1,0 +1,17 @@
+{{/* Everything the cart page needs to show and price the items in a cart: a map from item id (the anchorized
+     Spanish name) to {name, name_es, img, options}. Prices are always read from here, so a cart saved in the
+     browser picks up price changes. */}}
+{{ $loc := (partial "sc/data.html" "products").categories }}
+{{ $m := dict }}
+{{ range $ci, $cat := hugo.Data.products.categories }}
+  {{ range $ii, $es := $cat.items }}
+    {{ if ne $es.cart false }}
+      {{ $it := $es }}
+      {{ if lt $ci (len $loc) }}{{ $lc := index $loc $ci }}{{ if lt $ii (len $lc.items) }}{{ $it = index $lc.items $ii }}{{ end }}{{ end }}
+      {{ $img := "" }}
+      {{ with $es.image }}{{ with resources.Get (printf "media/products/%s" .) }}{{ $img = (.Fill "160x160 webp q75").RelPermalink }}{{ end }}{{ end }}
+      {{ $m = merge $m (dict ($es.name | anchorize) (dict "name" $it.name "name_es" $es.name "img" $img "options" (partial "sc/cart-options.html" (dict "item" $it "es" $es)))) }}
+    {{ end }}
+  {{ end }}
+{{ end }}
+{{ return $m }}

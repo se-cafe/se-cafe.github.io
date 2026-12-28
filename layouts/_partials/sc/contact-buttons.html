@@ -1,19 +1,19 @@
 {{/* Contact buttons from data/shop.yaml: WhatsApp, phone, Instagram, email.
      Entries with no value are skipped. Context: dict "msg" (optional WhatsApp text). */}}
-{{ $shop := hugo.Data.shop }}
+{{ $shop := (partial "sc/data.html" "shop") }}
 {{ $msg := .msg | default "Hola Sé Café, quisiera hacer un pedido." }}
 <div class="sc-buttons">
   {{ with $shop.whatsapp }}
   <a class="sc-btn sc-btn-primary" href="https://wa.me/{{ . }}?text={{ $msg | urlquery }}" target="_blank" rel="noopener">WhatsApp</a>
   {{ end }}
   {{ with $shop.phone }}
-  <a class="sc-btn" href="tel:{{ replace . " " "" }}">Llamar · {{ . }}</a>
+  <a class="sc-btn" href="tel:{{ replace . " " "" }}">{{ i18n "sc_call" }} · {{ . }}</a>
   {{ end }}
   {{ with $shop.instagram }}
   <a class="sc-btn{{ if not $shop.whatsapp }} sc-btn-primary{{ end }}" href="{{ . }}" target="_blank" rel="noopener">Instagram {{ $shop.instagram_handle }}</a>
   {{ end }}
   {{ with $shop.catalog }}
-  <a class="sc-btn" href="{{ . }}" target="_blank" rel="noopener">Catálogo en WhatsApp</a>
+  <a class="sc-btn" href="{{ . }}" target="_blank" rel="noopener">{{ i18n "sc_wa_catalog" }}</a>
   {{ end }}
   {{ with $shop.email }}
   <a class="sc-btn" href="mailto:{{ . }}">{{ . }}</a>

@@ -1,0 +1,10 @@
+{{/* Cart options of one item: a list of {label, label_es, price}. Labels from the page's language (same
+     position in data/products_<lang>.yaml), Spanish label and price from data/products.yaml. */}}
+{{ $it := .item }}{{ $es := .es }}
+{{ $opts := slice }}
+{{ range $i, $o := $es.options }}
+  {{ $l := $o.label }}
+  {{ with $it.options }}{{ if lt $i (len .) }}{{ with index . $i }}{{ $l = .label | default $l }}{{ end }}{{ end }}{{ end }}
+  {{ $opts = $opts | append (dict "label" $l "label_es" $o.label "price" $o.price) }}
+{{ end }}
+{{ return $opts }}

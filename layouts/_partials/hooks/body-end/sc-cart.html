@@ -1,0 +1,116 @@
+{{/* Shopping cart, on every page. The cart lives in the visitor's browser (localStorage "sc-cart") as a list of
+     {id, opt, qty, notes}: id is the anchorized Spanish item name, opt the index of its option in
+     data/products.yaml (-1: none). Nothing is sent anywhere until the visitor sends the order from the cart
+     page (block sc-cart). Here: the floating cart button, the "add to cart" dialog opened by the product
+     cards' .sc-add buttons, and window.SCCart, which the cart page also uses. */}}
+{{ $cart := site.GetPage "/carrito" }}
+{{ $sep := cond (eq site.Language.Lang "es") "." "," }}
+{{ with $cart }}
+<a class="sc-cart-fab" href="{{ .RelPermalink }}" hidden aria-label="{{ i18n "sc_view_cart" }}">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6.2"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17" cy="20.5" r="1.3"/></svg>
+  <span class="sc-cart-fab-label">{{ i18n "sc_cart" }}</span>
+  <span class="sc-cart-count" data-sc-count>0</span>
+</a>
+
+<dialog class="sc-dialog" id="sc-add-dialog" aria-labelledby="sc-add-title">
+  <form method="dialog" class="sc-dialog-body" id="sc-add-form">
+    <button type="button" class="sc-dialog-x" onclick="this.closest('dialog').close('cancel')" aria-label="{{ i18n "sc_close" }}">×</button>
+    <p class="sc-eyebrow-sm">{{ i18n "sc_add" }}</p>
+    <h3 id="sc-add-title" class="sc-dialog-title"></h3>
+    <fieldset class="sc-field" id="sc-add-opts-wrap">
+      <legend>{{ i18n "sc_option" }}</legend>
+      <div class="sc-opt-list" id="sc-add-opts"></div>
+    </fieldset>
+    <p class="sc-note" id="sc-add-tbc" hidden>{{ i18n "sc_to_confirm_long" }}</p>
+    <div class="sc-field">
+      <label for="sc-add-qty">{{ i18n "sc_qty" }}</label>
+      <div class="sc-qty">
+        <button type="button" data-step="-1" aria-label="−">−</button>
+        <input id="sc-add-qty" type="number" min="1" max="99" value="1" inputmode="numeric">
+        <button type="button" data-step="1" aria-label="+">+</button>
+      </div>
+    </div>
+    <div class="sc-field">
+      <label for="sc-add-notes">{{ i18n "sc_notes" }}</label>
+      <textarea id="sc-add-notes" rows="2" placeholder="{{ i18n "sc_notes_ph" }}"></textarea>
+    </div>
+    <div class="sc-dialog-foot">
+      <span class="sc-dialog-sum" id="sc-add-sum"></span>
+      <button class="sc-btn sc-btn-primary" value="add" id="sc-add-ok">{{ i18n "sc_add" }}</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="sc-toast" id="sc-toast" role="status" hidden>
+  <span>{{ i18n "sc_added" }}</span>
+  <a href="{{ .RelPermalink }}">{{ i18n "sc_view_cart" }} →</a>
+</div>
+
+<script>
+(function () {
+  var KEY = 'sc-cart', SEP = '{{ $sep }}', CART_URL = '{{ .RelPermalink }}';
+  function load() { try { var c = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(c) ? c : []; } catch (e) { return []; } }
+  function save(c) { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {} refresh(); }
+  function money(n) { return '₡' + String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, SEP); }
+  function count(c) { return (c || load()).reduce(function (s, x) { return s + (+x.qty || 0); }, 0); }
+  function refresh() {
+    var n = count(), fab = document.querySelector('.sc-cart-fab');
+    document.querySelectorAll('[data-sc-count]').forEach(function (el) { el.textContent = n; });
+    var onCart = location.pathname.replace(/\/+$/, '/') === CART_URL;
+    if (fab) fab.hidden = !n || onCart;
+  }
+  function add(item) {
+    var c = load(), notes = (item.notes || '').trim();
+    var same = c.find(function (x) { return x.id === item.id && x.opt === item.opt && (x.notes || '') === notes; });
+    if (same) same.qty = Math.min(99, same.qty + item.qty); else c.push({ id: item.id, opt: item.opt, qty: item.qty, notes: notes });
+    save(c);
+  }
+  window.SCCart = { load: load, save: save, money: money, count: count, refresh: refresh };
+  window.addEventListener('storage', function (e) { if (e.key === KEY) refresh(); });
+  refresh();
+
+  // "Add to cart" dialog
+  var dlg = document.getElementById('sc-add-dialog');
+  if (!dlg || !dlg.showModal) return;
+  var qty = document.getElementById('sc-add-qty'), notes = document.getElementById('sc-add-notes');
+  var optsBox = document.getElementById('sc-add-opts'), sum = document.getElementById('sc-add-sum');
+  var cur = null;
+  function optIndex() { var r = optsBox.querySelector('input:checked'); return r ? +r.value : -1; }
+  function q() { var v = parseInt(qty.value, 10); return isNaN(v) ? 1 : Math.max(1, Math.min(99, v)); }
+  function update() {
+    var o = cur.options[optIndex()];
+    sum.textContent = o && o.price != null ? money(o.price * q()) : '{{ i18n "sc_to_confirm" }}';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('.sc-add');
+    if (!b) return;
+    cur = { id: b.dataset.id, name: b.dataset.name, options: JSON.parse(b.dataset.options || '[]') };
+    document.getElementById('sc-add-title').textContent = cur.name;
+    optsBox.innerHTML = '';
+    cur.options.forEach(function (o, i) {
+      var l = document.createElement('label'); l.className = 'sc-opt';
+      var r = document.createElement('input'); r.type = 'radio'; r.name = 'sc-opt'; r.value = i; r.checked = i === 0;
+      var t = document.createElement('span'); t.textContent = o.label;
+      var p = document.createElement('b'); p.textContent = o.price != null ? money(o.price) : '';
+      l.append(r, t, p); optsBox.append(l);
+    });
+    document.getElementById('sc-add-opts-wrap').hidden = cur.options.length < 2;
+    document.getElementById('sc-add-tbc').hidden = cur.options.length > 0;
+    qty.value = 1; notes.value = '';
+    update(); dlg.returnValue = ''; dlg.showModal();
+  });
+  optsBox.addEventListener('change', update);
+  qty.addEventListener('input', update);
+  dlg.querySelectorAll('[data-step]').forEach(function (b) {
+    b.addEventListener('click', function () { qty.value = Math.max(1, Math.min(99, q() + +b.dataset.step)); update(); });
+  });
+  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close('cancel'); });   // click on the backdrop
+  dlg.addEventListener('close', function () {
+    if (dlg.returnValue !== 'add' || !cur) return;
+    add({ id: cur.id, opt: cur.options.length ? optIndex() : -1, qty: q(), notes: notes.value });
+    var t = document.getElementById('sc-toast');
+    t.hidden = false; clearTimeout(t._h); t._h = setTimeout(function () { t.hidden = true; }, 3500);
+  });
+})();
+</script>
+{{ end }}

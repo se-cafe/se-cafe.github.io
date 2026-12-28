@@ -1,6 +1,9 @@
 # Products on the Catálogo page, grouped by category in this order.
-# Each item: name, description, price (text), image (file in assets/media/products/),
-# featured (true: shown on the home page).
+# Each item: name, description, price (text shown on the card), image (file in assets/media/products/),
+# featured (true: shown on the home page), and for the cart:
+#   options: what can be added to the cart, each with a label and a price in colones (a number, no ₡ or dots);
+#            an item with no options can still be added, as "precio a confirmar" (custom cakes, gifts).
+#   cart: false  keeps the item out of the cart (information only).
 # Source: the shop's seasonal catalogue (secafe.my.canva.site) and Instagram. Prices in colones.
 categories:
   - name: "Chocolatería y dulces de café"
@@ -8,36 +11,65 @@ categories:
       - name: "Alfajores"
         description: "Sabor a vainilla, rellenos de ganache de café y cubiertos de chocolate."
         price: "₡2.000 · caja de 3: ₡5.000"
+        options:
+          - label: "Unidad"
+            price: 2000
+          - label: "Caja de 3"
+            price: 5000
         image: "alfajores.jpg"
         featured: true
       - name: "Chocolates rellenos"
         description: "Rellenos de ganache de café, dulce de leche o mermeladas."
         price: "2 por ₡1.500 · caja de 5: ₡3.200"
+        options:
+          - label: "2 unidades"
+            price: 1500
+          - label: "Caja de 5"
+            price: 3200
         image: "chocolates-rellenos.jpg"
         featured: true
       - name: "Brownies"
         description: "Hechos con harina de cascarilla de café y decorados en fondant. Caja de 2."
         price: "₡2.500"
+        options:
+          - label: "Caja de 2"
+            price: 2500
         image: "brownies.jpg"
         featured: true
       - name: "Suspiros de café"
         description: "Con semillas de nuez y chocolate. Paquete de 3."
         price: "₡500"
+        options:
+          - label: "Paquete de 3"
+            price: 500
         image: "suspiros-cafe.jpg"
         featured: true
       - name: "Galletas de vainilla"
         description: "7 galletas. Con jarra de losa: ₡5.000 (la jarra sola, ₡2.500)."
         price: "₡3.000"
+        options:
+          - label: "7 galletas"
+            price: 3000
+          - label: "7 galletas con jarra de losa"
+            price: 5000
+          - label: "Jarra de losa sola"
+            price: 2500
         image: "galletas-jarra.jpg"
   - name: "Regalos"
     items:
       - name: "Traje de Santa"
         description: "1 alfajor, 2 brownies, 7 galletas, 2 chocolates y una jarra de losa."
         price: "₡10.200"
+        options:
+          - label: "Regalo completo"
+            price: 10200
         image: "traje-de-santa.jpg"
       - name: "Alfajores y chocolates"
         description: "Caja con rellenos de ganache de café y dulce de leche."
         price: "₡7.500"
+        options:
+          - label: "Caja"
+            price: 7500
         image: ""
       - name: "Regalos personalizados"
         description: "Detalles dulces y estéticos para regalar a tus grupos."
@@ -56,4 +88,5 @@ categories:
       - name: "Opciones veganas"
         description: "Preguntanos por las opciones veganas disponibles."
         price: ""
+        cart: false
         image: ""
