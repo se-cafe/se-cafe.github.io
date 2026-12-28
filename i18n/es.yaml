@@ -83,3 +83,18 @@ sc_ch_details_edit_ph: "Ej.: cambiar la fecha al sábado, agregar una caja de al
 sc_ch_details_cancel_ph: "Si querés, contanos por qué."
 sc_ch_send: "Enviar por WhatsApp"
 sc_ch_hint: "Se abre WhatsApp con tu solicitud escrita: solo tenés que enviarla. Te confirmamos el cambio por ahí mismo. El número de pedido está arriba del PDF (empieza con SC-)."
+# Cart contact fields
+sc_f_phone: "Teléfono (WhatsApp)"
+sc_f_email: "Correo"
+sc_optional: "opcional"
+sc_f_phone_error: "Revisá el teléfono: necesitamos un número de al menos 8 dígitos."
+sc_f_email_error: "Revisá el correo: parece que le falta algo (ej.: nombre@correo.com)."
+# Factura electrónica (cart)
+sc_f_invoice: "¿Necesitás factura electrónica?"
+sc_yes: "Sí"
+sc_no: "No"
+sc_f_cedula: "Cédula (física, jurídica o DIMEX)"
+sc_f_cedula_hint: "La cédula a nombre de quien va la factura."
+sc_f_invoice_email: "Correo para la factura"
+sc_f_invoice_short: "Factura electrónica"
+sc_f_cedula_error: "Revisá la cédula: debe tener de 9 a 12 dígitos."

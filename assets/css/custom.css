@@ -597,3 +597,8 @@ section.sc-band > .home-section-bg {
 .sc-change-form .sc-form-hint { margin: 0; text-align: center; }
 .sc-done-change { margin: 1.5rem auto 0; max-width: 32rem; font-size: .92rem; color: var(--sc-muted); }
 .sc-done-change a { color: var(--sc-accent); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.sc-optional { font-weight: 400; color: var(--sc-muted); }
+.sc-field input.sc-invalid { border-color: #c62828; box-shadow: 0 0 0 3px rgba(198, 40, 40, .15); }
+.sc-invoice { display: grid; gap: 1rem; padding: 1rem; border-radius: 1rem; background: color-mix(in srgb, var(--sc-accent) 6%, transparent); border: 1px dashed var(--sc-line); }
+.sc-invoice[hidden] { display: none; }
+.sc-field-hint { display: block; margin-top: .3rem; color: var(--sc-muted); font-size: .82rem; }

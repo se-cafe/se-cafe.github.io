@@ -48,6 +48,14 @@
           <input id="sc-c-name" name="name" autocomplete="name" required>
         </div>
         <div class="sc-field">
+          <label for="sc-c-phone">{{ i18n "sc_f_phone" }} *</label>
+          <input id="sc-c-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="8888 8888" required>
+        </div>
+        <div class="sc-field">
+          <label for="sc-c-email">{{ i18n "sc_f_email" }} <span class="sc-optional">({{ i18n "sc_optional" }})</span></label>
+          <input id="sc-c-email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="nombre@correo.com">
+        </div>
+        <div class="sc-field">
           <label for="sc-c-date">{{ i18n "sc_f_date" }} *</label>
           <input id="sc-c-date" name="date" type="date" required>
         </div>
@@ -59,11 +67,29 @@
             {{ end }}
           </div>
         </fieldset>
+        <fieldset class="sc-field">
+          <legend>{{ i18n "sc_f_invoice" }} *</legend>
+          <div class="sc-radios">
+            <label><input type="radio" name="factura" value="no" checked> {{ i18n "sc_no" }}</label>
+            <label><input type="radio" name="factura" value="si"> {{ i18n "sc_yes" }}</label>
+          </div>
+        </fieldset>
+        <div class="sc-invoice" id="sc-invoice" hidden>
+          <div class="sc-field">
+            <label for="sc-c-cedula">{{ i18n "sc_f_cedula" }} *</label>
+            <input id="sc-c-cedula" name="cedula" inputmode="numeric" autocomplete="off" placeholder="1-2345-6789">
+            <small class="sc-field-hint">{{ i18n "sc_f_cedula_hint" }}</small>
+          </div>
+          <div class="sc-field">
+            <label for="sc-c-fe-email">{{ i18n "sc_f_invoice_email" }} *</label>
+            <input id="sc-c-fe-email" name="fe_email" type="email" inputmode="email" autocomplete="email" placeholder="nombre@correo.com">
+          </div>
+        </div>
         <div class="sc-field">
           <label for="sc-c-notes">{{ i18n "sc_general_notes" }}</label>
           <textarea id="sc-c-notes" name="notes" rows="3" placeholder="{{ i18n "sc_general_notes_ph" }}"></textarea>
         </div>
-        <p class="sc-form-error" id="sc-cart-error" hidden>{{ i18n "sc_f_error" }}</p>
+        <p class="sc-form-error" id="sc-cart-error" hidden data-missing="{{ i18n "sc_f_error" }}" data-phone="{{ i18n "sc_f_phone_error" }}" data-email="{{ i18n "sc_f_email_error" }}" data-cedula="{{ i18n "sc_f_cedula_error" }}">{{ i18n "sc_f_error" }}</p>
         <button class="sc-btn sc-btn-primary sc-btn-lg sc-btn-block" type="button" id="sc-send-wa">{{ i18n "sc_c_send" }}</button>
         <input type="text" id="sc-c-website" class="sc-hp" tabindex="-1" autocomplete="off" aria-hidden="true">
         <p class="sc-cart-status" id="sc-cart-status" role="status" hidden data-sending="{{ i18n "sc_c_sending" }}"></p>
@@ -188,19 +214,42 @@ document.addEventListener('DOMContentLoaded', function () {
   var d0 = new Date(); date.min = new Date(d0.getTime() - d0.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   try {
     var saved = JSON.parse(localStorage.getItem(INFO) || '{}');
-    ['name', 'date', 'notes'].forEach(function (k) { if (saved[k]) form.elements[k].value = saved[k]; });
+    ['name', 'phone', 'email', 'date', 'notes', 'cedula', 'fe_email'].forEach(function (k) { if (saved[k]) form.elements[k].value = saved[k]; });
+    if (saved.factura) form.querySelector('[name=factura][value=si]').checked = true;
     if (saved.delivery) form.querySelectorAll('[name=delivery]').forEach(function (r) { r.checked = r.value === saved.delivery; });
   } catch (e) {}
   function info() {
     var d = form.querySelector('[name=delivery]:checked');
-    return { name: form.elements.name.value.trim(), date: form.elements.date.value, delivery: d ? d.value : '', notes: form.elements.notes.value.trim() };
+    return { name: form.elements.name.value.trim(), phone: form.elements.phone.value.trim(), email: form.elements.email.value.trim(),
+      date: form.elements.date.value, delivery: d ? d.value : '', notes: form.elements.notes.value.trim(),
+      factura: !!form.querySelector('[name=factura][value=si]:checked'),
+      cedula: form.elements.cedula.value.trim(), fe_email: form.elements.fe_email.value.trim() };
   }
+  // Factura electrónica: the cédula and invoice email are asked only when the customer wants one.
+  var inv = document.getElementById('sc-invoice');
+  function invoiceBox() {
+    inv.hidden = !info().factura;
+    if (!inv.hidden && !form.elements.fe_email.value) form.elements.fe_email.value = form.elements.email.value.trim();
+  }
+  form.querySelectorAll('[name=factura]').forEach(function (r) { r.addEventListener('change', invoiceBox); });
+  invoiceBox();
   form.addEventListener('input', function () { try { localStorage.setItem(INFO, JSON.stringify(info())); } catch (e) {} });
+  // Phone: required, at least 8 digits (+506 or another country code is fine). Email: optional, checked if given.
+  function phoneOk(s) { return /^[+\d][\d\s().-]*$/.test(s) && s.replace(/\D/g, '').length >= 8; }
+  function emailOk(s) { return !s || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s); }
+  // Cédula: 9 digits (física), 10 (jurídica) or 11-12 (DIMEX); dashes and spaces are fine.
+  function cedulaOk(s) { return /^[\d\s-]+$/.test(s) && /^\d{9,12}$/.test(s.replace(/\D/g, '')); }
   function valid() {
-    var f = info(), ok = f.name && f.date && f.delivery;
-    document.getElementById('sc-cart-error').hidden = !!ok;
-    if (!ok) (form.elements.name.value.trim() ? (f.date ? form.querySelector('[name=delivery]') : date) : form.elements.name).focus();
-    return ok;
+    var f = info(), e = form.elements;
+    var bad = !f.name ? e.name : !phoneOk(f.phone) ? e.phone : !emailOk(f.email) ? e.email : !f.date ? date : !f.delivery ? form.querySelector('[name=delivery]')
+      : f.factura && !cedulaOk(f.cedula) ? e.cedula : f.factura && !(f.fe_email && emailOk(f.fe_email)) ? e.fe_email : null;
+    [e.phone, e.email, e.cedula, e.fe_email].forEach(function (x) { x.classList.toggle('sc-invalid', x === bad); });
+    var err = document.getElementById('sc-cart-error');
+    err.textContent = bad === e.phone && f.phone ? err.dataset.phone : bad === e.cedula && f.cedula ? err.dataset.cedula
+      : (bad === e.email || bad === e.fe_email) && (bad.value.trim()) ? err.dataset.email : err.dataset.missing;
+    err.hidden = !bad;
+    if (bad) bad.focus();
+    return !bad;
   }
 
   // ---------- The order, always in Spanish for the shop ----------
@@ -217,7 +266,10 @@ document.addEventListener('DOMContentLoaded', function () {
       if ((l.x.notes || '').trim()) m.push('   Nota: ' + l.x.notes.trim());
     });
     m.push('', 'Total: ' + moneyEs(t.total) + (t.tbc ? ' + productos con precio a confirmar' : ''));
-    m.push('Nombre: ' + f.name, 'Fecha de entrega: ' + dateEs(f.date), 'Entrega: ' + f.delivery);
+    m.push('Nombre: ' + f.name, 'Teléfono: ' + f.phone);
+    if (f.email) m.push('Correo: ' + f.email);
+    m.push('Fecha de entrega: ' + dateEs(f.date), 'Entrega: ' + f.delivery);
+    if (f.factura) m.push('Factura electrónica: Sí', 'Cédula: ' + f.cedula, 'Correo para la factura: ' + f.fe_email);
     if (f.notes) m.push('Notas: ' + f.notes);
     m.push('', 'El PDF del pedido también les llegó por correo.');
     if (root.dataset.lang !== 'es') m.push('(Escribo desde la versión en inglés de la página.)');
@@ -272,7 +324,7 @@ document.addEventListener('DOMContentLoaded', function () {
     g.fillStyle = RED; g.fillRect(M, y, PW - 2 * M, 4); y += 60;
 
     // customer
-    [['Nombre', f.name], ['Fecha de entrega', dateEs(f.date)], ['Entrega', f.delivery]].concat(f.notes ? [['Notas', f.notes]] : []).forEach(function (kv) {
+    [['Nombre', f.name], ['Teléfono', f.phone]].concat(f.email ? [['Correo', f.email]] : []).concat([['Fecha de entrega', dateEs(f.date)], ['Entrega', f.delivery]]).concat(f.factura ? [['Factura electrónica', 'Sí'], ['Cédula', f.cedula], ['Correo factura', f.fe_email]] : []).concat(f.notes ? [['Notas', f.notes]] : []).forEach(function (kv) {
       font('700', 26); text(kv[0], M, y, MUTED);
       font('400', 28); var ws = wrap(kv[1], PW - 2 * M - 300);
       ws.forEach(function (w, i) { text(w, M + 300, y + i * 40, INK); });
@@ -403,7 +455,7 @@ document.addEventListener('DOMContentLoaded', function () {
       fr.readAsDataURL(p.blob);
     }).then(function (b64) {
       var body = JSON.stringify({
-        ref: p.ref, name: o.name, date: dateEs(o.date), delivery: o.delivery, notes: o.notes,
+        ref: p.ref, name: o.name, phone: o.phone, email: o.email, factura: o.factura, cedula: o.factura ? o.cedula : '', fe_email: o.factura ? o.fe_email : '', date: dateEs(o.date), delivery: o.delivery, notes: o.notes,
         total: moneyEs(t.total) + (t.tbc ? ' + productos con precio a confirmar' : ''),
         items: ls.map(function (l) {
           return { qty: l.x.qty, name: l.p.name_es, option: l.o ? l.o.label_es : '', notes: (l.x.notes || '').trim(),
@@ -478,9 +530,9 @@ document.addEventListener('DOMContentLoaded', function () {
     var t = totals(d.ls);
     $('sc-done-total').textContent = C.money(t.total) + (t.tbc ? ' +' : '');
     var info = $('sc-done-info'); info.innerHTML = '';
-    var labels = { date: '{{ i18n "sc_f_date" }}', delivery: '{{ i18n "sc_f_delivery" }}' };
+    var labels = { date: '{{ i18n "sc_f_date" }}', delivery: '{{ i18n "sc_f_delivery" }}', phone: '{{ i18n "sc_f_phone" }}', email: '{{ i18n "sc_f_email" }}', inv: '{{ i18n "sc_f_invoice_short" }}' };
     var dl = new Date(d.o.date + 'T12:00').toLocaleDateString(root.dataset.lang === 'es' ? 'es-CR' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' });
-    [[labels.date, dl], [labels.delivery, (form.querySelector('[name=delivery]:checked') || {}).parentElement.textContent.trim()]].forEach(function (kv) {
+    [[labels.phone, d.o.phone]].concat(d.o.email ? [[labels.email, d.o.email]] : []).concat([[labels.date, dl], [labels.delivery, (form.querySelector('[name=delivery]:checked') || {}).parentElement.textContent.trim()]]).concat(d.o.factura ? [[labels.inv, d.o.cedula + ' · ' + d.o.fe_email]] : []).forEach(function (kv) {
       info.append(el('dt', null, kv[0]), el('dd', null, kv[1]));
     });
     var wa = $('sc-done-wa');

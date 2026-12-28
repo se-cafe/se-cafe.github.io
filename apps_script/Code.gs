@@ -42,6 +42,7 @@ function doPost(e) {
       body: d.message,
       htmlBody: html_(d),
       attachments: pdf ? [pdf] : [],
+      replyTo: validEmail_(d.email) ? d.email : undefined,   // "Reply" answers the customer when they gave an email
     });
     logRow_(d);
     return reply_(true, 'sent');
@@ -59,7 +60,7 @@ function doGet() {
 /** Run this once from the editor (select "probar" › Run): it asks for the permissions and sends a test email. */
 function probar() {
   const r = doPost({ postData: { contents: JSON.stringify({
-    ref: 'SC-000000-0000', name: 'Prueba', date: 'lunes, 1 de enero', delivery: 'Retiro personal',
+    ref: 'SC-000000-0000', name: 'Prueba', phone: '8888 8888', email: '', date: 'lunes, 1 de enero', delivery: 'Retiro personal',
     notes: 'Pedido de prueba desde el editor de Apps Script.', total: '₡5.000',
     items: [{ qty: 1, name: 'Alfajores', option: 'Caja de 3', subtotal: '₡5.000', notes: '' }],
     message: 'Pedido de prueba desde el editor de Apps Script. No preparar.',
@@ -92,6 +93,8 @@ function underDailyLimit_() {
   }
 }
 
+function validEmail_(s) { return typeof s === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s); }
+
 function logRow_(d) {
   const props = PropertiesService.getScriptProperties();
   let ss = null;
@@ -100,15 +103,19 @@ function logRow_(d) {
   if (!ss) {
     ss = SpreadsheetApp.create(CONFIG.SHEET_NAME);
     ss.getSheets()[0].appendRow(['Recibido', 'Referencia', 'Nombre', 'Fecha de entrega', 'Entrega', 'Total',
-      'Productos', 'Notas', 'Idioma de la página']);
+      'Productos', 'Notas', 'Idioma de la página', 'Teléfono', 'Correo', 'Factura electrónica', 'Cédula', 'Correo para la factura']);
     ss.getSheets()[0].setFrozenRows(1);
     props.setProperty('sheetId', ss.getId());
+  }
+  const sh = ss.getSheets()[0];
+  if (!sh.getRange(1, 12).getValue()) {   // sheets made before these columns
+    sh.getRange(1, 10, 1, 5).setValues([['Teléfono', 'Correo', 'Factura electrónica', 'Cédula', 'Correo para la factura']]);
   }
   const items = d.items.map(function (i) {
     return i.qty + ' × ' + i.name + (i.option ? ' (' + i.option + ')' : '') + ' — ' + i.subtotal + (i.notes ? ' · Nota: ' + i.notes : '');
   }).join('\n');
   ss.getSheets()[0].appendRow([new Date(), d.ref, d.name, d.date || '', d.delivery || '', d.total || '', items,
-    d.notes || '', d.lang || 'es']);
+    d.notes || '', d.lang || 'es', d.phone || '', d.email || '', d.factura ? 'Sí' : 'No', d.factura ? d.cedula || '' : '', d.factura ? d.fe_email || '' : '']);
 }
 
 function html_(d) {
@@ -124,8 +131,10 @@ function html_(d) {
   return '<div style="font-family:Arial,sans-serif;font-size:15px;color:#1b1b1b;max-width:620px">' +
     '<h2 style="color:#a8102a;margin:0 0 4px">Nuevo pedido ' + e(d.ref) + '</h2>' +
     '<p style="margin:0 0 16px;color:#777">Desde el carrito de se-cafe.github.io' + (d.lang && d.lang !== 'es' ? ' (página en inglés)' : '') + '. El PDF va adjunto.</p>' +
-    '<table style="border-collapse:collapse;margin-bottom:16px">' + field('Nombre', d.name) + field('Fecha de entrega', d.date) +
-    field('Entrega', d.delivery) + field('Notas', d.notes) + '</table>' +
+    '<table style="border-collapse:collapse;margin-bottom:16px">' + field('Nombre', d.name) + field('Teléfono', d.phone) + field('Correo', d.email) + field('Fecha de entrega', d.date) +
+    field('Entrega', d.delivery) +
+    (d.factura ? field('Factura electrónica', 'Sí') + field('Cédula', d.cedula) + field('Correo para la factura', d.fe_email) : '') +
+    field('Notas', d.notes) + '</table>' +
     '<table style="border-collapse:collapse;width:100%"><tr style="background:#fbecec;color:#a8102a">' +
     '<th style="padding:8px;text-align:left">Producto</th><th style="padding:8px">Cant.</th><th style="padding:8px;text-align:right">Subtotal</th></tr>' +
     rows + '</table>' +

@@ -83,3 +83,18 @@ sc_ch_details_edit_ph: "E.g. move the date to Saturday, add a box of alfajores�
 sc_ch_details_cancel_ph: "Tell us why, if you like."
 sc_ch_send: "Send on WhatsApp"
 sc_ch_hint: "WhatsApp opens with your request written out: just send it, and we will confirm the change there. The order number is at the top of the PDF (it starts with SC-). The message is written in Spanish for the shop."
+# Cart contact fields
+sc_f_phone: "Phone (WhatsApp)"
+sc_f_email: "Email"
+sc_optional: "optional"
+sc_f_phone_error: "Please check the phone number: it needs at least 8 digits."
+sc_f_email_error: "Please check the email address: something seems missing (e.g. name@mail.com)."
+# Factura electrónica (cart)
+sc_f_invoice: "Do you need an electronic invoice (factura electrónica)?"
+sc_yes: "Yes"
+sc_no: "No"
+sc_f_cedula: "ID number (cédula física, jurídica or DIMEX)"
+sc_f_cedula_hint: "The ID of the person or company the invoice is for."
+sc_f_invoice_email: "Email for the invoice"
+sc_f_invoice_short: "Electronic invoice"
+sc_f_cedula_error: "Please check the ID number: it needs 9 to 12 digits."

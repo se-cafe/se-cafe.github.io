@@ -49,7 +49,8 @@ hugo --gc --minify
   localStorage `sc-cart` as `{id, opt, qty, notes}` (id = anchorized Spanish name, opt = option index). Prices
   are the `options:` of `data/products.yaml` (numbers; items without options are "precio a confirmar",
   `cart: false` hides the button); `products_en.yaml` holds only the option labels, same order. The cart page
-  (`content/carrito/`, block `sc-cart`) recomputes totals from `sc/cart-catalog.html`, sends a Spanish wa.me
+  (`content/carrito/`, block `sc-cart`) recomputes totals from `sc/cart-catalog.html`; its form asks name, phone (required, 8+ digits), email
+  (optional), date, delivery, and factura electrónica (if "Sí": cédula of 9-12 digits and invoice email); it sends a Spanish wa.me
   message, and builds the order PDF in the browser: drawn on A4 canvases and wrapped as JPEG pages by a small
   PDF writer in the block (no library), so all text is an image; its "Modificar pedido" / "Cancelar pedido" buttons
   are PDF link annotations. "Enviar pedido" emails the order with the PDF to the shop, opens wa.me with the text
