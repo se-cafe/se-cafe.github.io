@@ -67,6 +67,10 @@
   var today = new Date();
   today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
   date.min = today.toISOString().slice(0, 10);
+  // Prefill from a gallery's "Quiero uno así" on another page (hooks/body-end/sc-gallery.html)
+  var qs = new URLSearchParams(location.search);
+  if (qs.get('producto')) form.elements.producto.value = qs.get('producto');
+  if (qs.get('tematica')) form.elements.tematica.value = qs.get('tematica');
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();

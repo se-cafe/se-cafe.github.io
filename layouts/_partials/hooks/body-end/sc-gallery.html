@@ -1,0 +1,90 @@
+{{/* Script for the product galleries (sc/gallery.html): open from the card, filter by motif, large view with
+     previous/next (arrows, keys, swipe), and the two actions. The text passed on is always in Spanish, as the
+     shop reads it: "Quiero uno así" hands the motif and the link of the photo shown to the cart dialog as
+     its notes; "Quiero algo diferente" opens the custom-order form with the product chosen and "Temática" empty,
+     on this page or on the Catálogo through ?producto= (read by sc/order-form.html). */}}
+<script>
+(function () {
+  if (!document.querySelector('.sc-gallery')) return;
+  function wish(dlg) {
+    var m = dlg.querySelector('.sc-gal-chips .is-on'), view = dlg.querySelector('.sc-gal-view');
+    var t = (m && m.dataset.es) ? 'Diseño ' + m.dataset.es : '';
+    if (!view.hidden && view.dataset.post) t += (t ? ', ' : '') + 'como en ' + view.dataset.post;
+    return t;
+  }
+  function tiles(dlg) {
+    return [].filter.call(dlg.querySelectorAll('button.sc-gal-tile'), function (b) { return !b.closest('li').hidden; });
+  }
+  function show(dlg, i) {
+    var list = tiles(dlg), view = dlg.querySelector('.sc-gal-view');
+    if (!list.length) return;
+    i = (i + list.length) % list.length;
+    var b = list[i], img = view.querySelector('img');
+    img.src = b.dataset.full; img.alt = b.dataset.alt;
+    view.querySelector('.sc-gal-cap span').textContent = b.dataset.alt;
+    view.querySelector('.sc-gal-cap a').href = b.dataset.post;
+    view.dataset.i = i; view.dataset.post = b.dataset.post;
+    view.hidden = false; dlg.classList.add('is-viewing');
+  }
+  function back(dlg) {
+    var view = dlg.querySelector('.sc-gal-view');
+    view.hidden = true; view.dataset.post = ''; dlg.classList.remove('is-viewing');
+  }
+
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-sc-gallery]');
+    if (!b) return;
+    var dlg = document.getElementById('sc-gal-' + b.dataset.scGallery);
+    if (!dlg || !dlg.showModal) return;
+    back(dlg); dlg.showModal();
+  });
+
+  document.querySelectorAll('.sc-gallery').forEach(function (dlg) {
+    dlg.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t === dlg || t.closest('[data-close]')) { dlg.close(); return; }      // backdrop or ×
+      var chip = t.closest('[data-motif]');
+      if (chip) {
+        dlg.querySelectorAll('[data-motif]').forEach(function (c) { c.classList.toggle('is-on', c === chip); });
+        dlg.querySelectorAll('.sc-gal-grid li').forEach(function (li) { li.hidden = chip.dataset.motif !== '' && li.dataset.m !== chip.dataset.motif; });
+        back(dlg); return;
+      }
+      var tile = t.closest('button.sc-gal-tile');
+      if (tile) { show(dlg, tiles(dlg).indexOf(tile)); return; }
+      var step = t.closest('[data-step]');
+      if (step) { show(dlg, +dlg.querySelector('.sc-gal-view').dataset.i + +step.dataset.step); return; }
+      if (t.closest('[data-back]')) { back(dlg); return; }
+      var add = t.closest('.sc-add');
+      if (add) { add.dataset.notes = wish(dlg); dlg.close(); return; }   // the cart dialog (sc-cart.html) opens next
+      if (t.closest('[data-different]')) {                              // something else: the custom-order form
+        var form = document.getElementById('sc-order-form');
+        dlg.close();
+        if (form) {
+          form.elements.producto.value = dlg.dataset.product;
+          form.elements.tematica.value = '';
+          (document.getElementById('formulario') || form).scrollIntoView({ behavior: 'smooth', block: 'start' });
+          setTimeout(function () { form.elements.tematica.focus({ preventScroll: true }); }, 600);
+        } else {
+          var u = dlg.dataset.form.split('#');
+          location.href = u[0] + '?producto=' + encodeURIComponent(dlg.dataset.product) + '#' + (u[1] || '');
+        }
+      }
+    });
+    dlg.addEventListener('keydown', function (e) {
+      var view = dlg.querySelector('.sc-gal-view');
+      if (view.hidden) return;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); show(dlg, +view.dataset.i + (e.key === 'ArrowLeft' ? -1 : 1)); }
+    });
+    dlg.addEventListener('cancel', function (e) {                       // Esc leaves the large view first
+      if (!dlg.querySelector('.sc-gal-view').hidden) { e.preventDefault(); back(dlg); }
+    });
+    var x0 = null, view = dlg.querySelector('.sc-gal-view');
+    view.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    view.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (Math.abs(dx) > 40) show(dlg, +view.dataset.i + (dx < 0 ? 1 : -1));
+    });
+  });
+})();
+</script>

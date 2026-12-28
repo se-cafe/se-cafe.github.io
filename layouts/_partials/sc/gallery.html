@@ -1,0 +1,60 @@
+{{/* Gallery dialog of one product (data/galleries.yaml), opened by the card's [data-sc-gallery] buttons.
+     Context: dict "id" (product id), "item" (item in the page's language), "es" (Spanish item).
+     Motif chips filter the grid; a photo opens a large view with previous/next (script in
+     hooks/body-end/sc-gallery.html). "Quiero uno así" opens the cart dialog with the motif (and the photo shown, if
+     any) in the notes; "Quiero algo diferente" opens the custom-order form with the product chosen. A photo whose file is missing is a placeholder linking to the post. */}}
+{{ $id := .id }}{{ $it := .item }}{{ $es := .es }}
+{{ $en := ne site.Language.Lang "es" }}
+{{ $motifs := index hugo.Data.galleries $id }}
+{{ $ig := (partial "sc/data.html" "shop").instagram | default "https://www.instagram.com/_se_cafe/" }}
+{{ $form := site.GetPage "/catalogo" }}
+<dialog class="sc-dialog sc-gallery" id="sc-gal-{{ $id }}" aria-labelledby="sc-gal-{{ $id }}-t"
+  data-product="{{ $es.name }}" data-form="{{ with $form }}{{ .RelPermalink }}{{ end }}#formulario">
+  <div class="sc-gal-body">
+    <button type="button" class="sc-dialog-x" data-close aria-label="{{ i18n "sc_close" }}">×</button>
+    <p class="sc-eyebrow-sm">{{ i18n "sc_gallery" }}</p>
+    <h3 id="sc-gal-{{ $id }}-t" class="sc-dialog-title">{{ $it.name }}</h3>
+    <p class="sc-gal-lead">{{ i18n "sc_gallery_lead" }}</p>
+    <div class="sc-gal-chips" role="group" aria-label="{{ i18n "sc_gallery_motifs" }}">
+      <button type="button" class="is-on" data-motif="">{{ i18n "sc_gallery_all" }}</button>
+      {{ range $mi, $m := $motifs }}<button type="button" data-motif="{{ $mi }}" data-es="{{ $m.name }}">{{ cond $en ($m.name_en | default $m.name) $m.name }}</button>{{ end }}
+    </div>
+    <ul class="sc-gal-grid">
+      {{ range $mi, $m := $motifs }}{{ range $m.photos }}
+        {{ $alt := cond $en (.alt_en | default .alt) .alt }}
+        {{ $post := printf "https://www.instagram.com/p/%s/" .post }}
+        {{ $img := resources.Get (printf "media/galeria/%s/%s.jpg" $id .post) }}
+        <li data-m="{{ $mi }}">
+          {{ if $img }}
+            {{ $t := $img.Fill (printf "480x600 webp %s" (.focus | default "Center")) }}{{ $f := $img.Fit "1400x1400 webp" }}
+            <button type="button" class="sc-gal-tile" data-full="{{ $f.RelPermalink }}" data-post="{{ $post }}" data-alt="{{ $alt }}">
+              <img src="{{ $t.RelPermalink }}" width="{{ $t.Width }}" height="{{ $t.Height }}" alt="{{ $alt }}" loading="lazy" decoding="async">
+            </button>
+          {{ else }}
+            <a class="sc-gal-tile sc-gal-missing" href="{{ $post }}" target="_blank" rel="noopener">
+              {{ partial "sc/image.html" (dict "file" "" "alt" $alt "label" $alt) }}
+              <span class="sc-gal-ig">{{ i18n "sc_gallery_on_ig" }} ↗</span>
+            </a>
+          {{ end }}
+        </li>
+      {{ end }}{{ end }}
+    </ul>
+    <div class="sc-gal-view" hidden>
+      <img alt="">
+      <button type="button" class="sc-gal-nav sc-gal-prev" data-step="-1" aria-label="{{ i18n "sc_gallery_prev" }}">‹</button>
+      <button type="button" class="sc-gal-nav sc-gal-next" data-step="1" aria-label="{{ i18n "sc_gallery_next" }}">›</button>
+      <div class="sc-gal-cap"><span></span><a target="_blank" rel="noopener">{{ i18n "sc_gallery_on_ig" }} ↗</a></div>
+      <button type="button" class="sc-gal-back" data-back>← {{ i18n "sc_gallery_back" }}</button>
+    </div>
+    <div class="sc-dialog-foot sc-gal-foot">
+      <a class="sc-gal-more" href="{{ $ig }}" target="_blank" rel="noopener">{{ i18n "sc_gallery_more" }} ↗</a>
+      <div class="sc-gal-actions">
+        <button class="sc-btn" type="button" data-different>{{ i18n "sc_gallery_different" }}</button>
+        {{ if ne $es.cart false }}
+        <button class="sc-btn sc-btn-primary sc-add" type="button" data-id="{{ $id }}" data-name="{{ $it.name }}"
+          data-options="{{ partial "sc/cart-options.html" (dict "item" $it "es" $es) | jsonify }}">{{ i18n "sc_gallery_want" }}</button>
+        {{ end }}
+      </div>
+    </div>
+  </div>
+</dialog>

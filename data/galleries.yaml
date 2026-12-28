@@ -1,0 +1,151 @@
+# Galleries of past work, opened from the product cards of the Catálogo (sc/product-card.html, sc/gallery.html).
+# Keyed by the product's id: its Spanish name in data/products.yaml, anchorized (as in the cart).
+# Each product has motifs (the chips of the gallery), each with:
+#   name / name_en   chip label in Spanish / English (Spanish is also what goes into the cart notes)
+#   photos           posts from Instagram @_se_cafe: post is the code in instagram.com/p/<post>/,
+#                    alt / alt_en the description of the photo,
+#                    focus (optional) where to crop the 4:5 grid tile: Center (default), Top, Bottom, Left, Right,
+#                    TopLeft, ... The large view always shows the whole photo.
+#                    cover: true makes it the card's photo (cover_focus: its crop anchor for the 4:3 card).
+# The photo itself is assets/media/galeria/<product id>/<post>.jpg, the full-size original (instagram.com/p/<post>/
+# media/?size=l; the og:image of a post page is a small square crop, do not use it). While a file is missing, its
+# tile is a drawn placeholder that links to the post.
+# Source: the shop's Instagram posts (December 2026), chosen by look: no flyers that are mostly text, no stock
+# photos, no near-duplicates.
+
+pasteles-personalizados:
+  - name: "Esculpidos e hiperrealistas"
+    name_en: "Sculpted and hyperrealistic"
+    photos:
+      - { post: "DaELmxMFExa", alt: "Pastel esculpido de soldado galáctico", alt_en: "Sculpted space trooper cake" }
+      - { post: "DQYD4O7EYHf", alt: "Queque hiperrealista de volcán con águila", alt_en: "Hyperrealistic volcano cake with an eagle" }
+      - { post: "DSJNYHBEWX3", alt: "Santa modelado a mano en fondant", alt_en: "Hand-modelled Santa in fondant" }
+      - { post: "CdLf229u5p2", alt: "Osito comestible dentro de un globo", alt_en: "Edible teddy bear inside a balloon", focus: "Bottom" }
+      - { post: "C_OCohPvY7w", alt: "Castillo comestible rosado", alt_en: "Pink edible castle" }
+  - name: "Personajes e infantiles"
+    name_en: "Characters and kids"
+    photos:
+      - { post: "DBeOKzCP5xg", alt: "Pastel de Winnie Pooh", alt_en: "Winnie the Pooh cake", cover: true }
+      - { post: "Cz9H2PYu2AE", alt: "Pastel de Pinocho", alt_en: "Pinocchio cake" }
+      - { post: "CciSeyYO_0c", alt: "Queque de la piña debajo del mar", alt_en: "Pineapple-under-the-sea cake" }
+      - { post: "CFU5HD7l8Sb", alt: "Pastel de Groot", alt_en: "Groot cake", focus: "Left" }
+      - { post: "DHWxsOkPWOl", alt: "Queque de mago para un añito", alt_en: "Wizard cake for a first birthday" }
+      - { post: "ChlA3foguf7", alt: "Pastel explosión de dulces", alt_en: "Candy explosion cake" }
+      - { post: "DAmUR5MvWIb", alt: "Pastel con un carro rojo", alt_en: "Cake with a red car" }
+  - name: "Elegantes y florales"
+    name_en: "Elegant and floral"
+    photos:
+      - { post: "ClPaHUavUja", alt: "Pastel negro con pastora de azúcar y esferas doradas", alt_en: "Black cake with a sugar poinsettia and gold spheres" }
+      - { post: "Da6AuPMOmAV", alt: "Pastel de niveles «Desafío» con flores", alt_en: "Tiered cake “Desafío” with flowers" }
+      - { post: "CpnUmqLuc-i", alt: "Pastel de regalo con lazo y rosas", alt_en: "Gift-box cake with a bow and roses" }
+      - { post: "CvgKRdTuScw", alt: "Pastel rosado de dos pisos con tiara", alt_en: "Two-tier pink cake with a tiara" }
+      - { post: "CqItO93us1I", alt: "Pastel negro con esferas comestibles", alt_en: "Black cake with edible spheres" }
+      - { post: "Cq-o82zNsDf", alt: "Torta fría de Baileys con flores", alt_en: "Baileys cake with flowers", focus: "Top" }
+      - { post: "DalahoiMiwA", alt: "Rosa de azúcar hecha a mano", alt_en: "Handmade sugar rose" }
+      - { post: "DSh008MkeCQ", alt: "Pastel de café con detalles en fondant", alt_en: "Coffee cake with fondant details" }
+  - name: "Cumpleaños y aniversarios"
+    name_en: "Birthdays and anniversaries"
+    photos:
+      - { post: "ChI0bY-uVUI", alt: "Queque de ciclismo para 50 años", alt_en: "Cycling cake for a 50th birthday" }
+      - { post: "CzrAHvduYH7", alt: "Queque personalizado para 50 años", alt_en: "Custom cake for a 50th birthday" }
+      - { post: "CiduqLDu78_", alt: "Queque de colores para una maestra", alt_en: "Colourful cake for a teacher" }
+      - { post: "CfB7Ln_u4uN", alt: "Queque de camisa de superhéroe para papá", alt_en: "Superhero shirt cake for dad" }
+  - name: "Mini cakes"
+    name_en: "Mini cakes"
+    photos:
+      - { post: "CY2N07JvoVU", alt: "Mini cake de oso perezoso", alt_en: "Sloth mini cake" }
+      - { post: "CZuoof0vYBc", alt: "Mini cake con rosa comestible", alt_en: "Mini cake with an edible rose" }
+      - { post: "CixoN3BuHQ8", alt: "Mini cake de elefante", alt_en: "Elephant mini cake" }
+      - { post: "CoXcKpzv5g-", alt: "Mini cake de osito con corazón", alt_en: "Teddy bear mini cake with a heart" }
+      - { post: "C77rksTP0km", alt: "Mini cake galáctico", alt_en: "Space-saga mini cake" }
+      - { post: "Cmo5mfSuQG5", alt: "Mini cake de graduación", alt_en: "Graduation mini cake" }
+  - name: "Cupcakes"
+    name_en: "Cupcakes"
+    photos:
+      - { post: "C-YnhTrvwTx", alt: "Bouquet de cupcakes", alt_en: "Cupcake bouquet" }
+      - { post: "Clyew8TuJVo", alt: "Cupcake navideño de muñeco de nieve", alt_en: "Snowman Christmas cupcake" }
+      - { post: "CtrZb3vOTix", alt: "Caja de cupcakes para papá", alt_en: "Box of cupcakes for dad" }
+      - { post: "CqAyi9cOSkm", alt: "Cupcakes para pedirle a alguien que sea padrino de bautizo", alt_en: "Cupcakes asking someone to be a godparent" }
+  - name: "Halloween"
+    name_en: "Halloween"
+    photos:
+      - { post: "CkGdRE7OivM", alt: "Pastel de Catrina con rosas", alt_en: "Catrina cake with roses" }
+
+regalos-personalizados:
+  - name: "Navidad"
+    name_en: "Christmas"
+    photos:
+      - { post: "CXwG22oj0aJ", alt: "Casita de galleta «Blanca Navidad»", alt_en: "Gingerbread house “White Christmas”", cover: true }
+      - { post: "CXwG70AjR4P", alt: "Arbolito de galleta «Fantasía navideña»", alt_en: "Cookie tree “Christmas fantasy”" }
+      - { post: "DRic3wuEZKn", alt: "Árbol de bombones personalizados", alt_en: "Tree of custom bonbons" }
+      - { post: "DhIViZeFLpJ", alt: "Canasta Traje de Santa", alt_en: "Santa suit basket" }
+      - { post: "Ckt74EQPMat", alt: "Canasta navideña con queque y rompope", alt_en: "Christmas basket with fruitcake and eggnog" }
+      - { post: "DDdDbXvP_di", alt: "Cajita mix navideña", alt_en: "Christmas mixed box" }
+      - { post: "DRTdBQLDbzL", alt: "Chocobomba y galletas de mantequilla", alt_en: "Hot chocolate bomb and butter cookies" }
+      - { post: "DDFd7kzvbzV", alt: "Calendario de adviento", alt_en: "Advent calendar" }
+  - name: "Día de la Madre"
+    name_en: "Mother's Day"
+    photos:
+      - { post: "CvunB2duZPu", alt: "Tableta de chocolate con rosas para mamá", alt_en: "Chocolate bar with roses for mum" }
+      - { post: "ChCsR87uSxK", alt: "Galleta de vestido con flores", alt_en: "Dress cookie with flowers" }
+  - name: "Día del Padre"
+    name_en: "Father's Day"
+    photos:
+      - { post: "Ce6UItSOw0v", alt: "Tableta de chocolate con bigote y corbatín", alt_en: "Chocolate bar with a moustache and bow tie" }
+      - { post: "Ce6UZMSuFKd", alt: "Chocolates en forma de herramientas", alt_en: "Tool-shaped chocolates" }
+      - { post: "CQMd1UyFGox", alt: "Galletas rompecabezas para papá", alt_en: "Jigsaw cookies for dad" }
+      - { post: "Cs4GflWuS2D", alt: "Arreglo con globos y fresas con chocolate", alt_en: "Balloon arrangement with chocolate strawberries" }
+  - name: "Amor y amistad"
+    name_en: "Love and friendship"
+    photos:
+      - { post: "CZutpi3vAsa", alt: "Box explosión de amor", alt_en: "“Explosion of love” box" }
+      - { post: "CZurnHavw9K", alt: "Taza con chocolate para derretir y galleta", alt_en: "Mug with melting chocolate and a cookie" }
+      - { post: "CZuqnz6vt8Z", alt: "Galleta de corazón «Te amo»", alt_en: "“I love you” heart cookie" }
+      - { post: "CZurLaFvq2-", alt: "Corazón de chocolate relleno de brownie", alt_en: "Chocolate heart filled with brownie" }
+  - name: "Graduaciones"
+    name_en: "Graduations"
+    photos:
+      - { post: "CYmQW0BFGg6", alt: "Búho de chocolate relleno de dulces", alt_en: "Chocolate owl filled with sweets" }
+      - { post: "CYmQbRElDkN", alt: "Galleta de graduado", alt_en: "Graduate cookie" }
+      - { post: "CYmPyFsFCmT", alt: "Galleta de graduación", alt_en: "Graduation cookie" }
+  - name: "Día del Niño"
+    name_en: "Children's Day"
+    photos:
+      - { post: "CTSlEPyP4NG", alt: "Huevo de chocolate de vaca relleno de dulces", alt_en: "Cow chocolate egg filled with sweets" }
+      - { post: "CTSlp1Dv6vL", alt: "Huevos de chocolate de gallina y pollitos", alt_en: "Hen and chick chocolate eggs" }
+      - { post: "CEkVAl0lzxc", alt: "Cono relleno de dulces", alt_en: "Cone filled with sweets" }
+      - { post: "C_QlnSXOEKa", alt: "Galleta del Día del Niño", alt_en: "Children's Day cookie" }
+  - name: "Cajas y canastas"
+    name_en: "Boxes and baskets"
+    photos:
+      - { post: "CLaVai9FQ-q", alt: "Box con vino y dulces", alt_en: "Box with wine and sweets" }
+      - { post: "CHTnM1tFu2O", alt: "Cajita con brownie, cupcake y galleta", alt_en: "Little box with a brownie, cupcake and cookie" }
+      - { post: "DPkb54FkbO2", alt: "Canasta artesanal con café, chocolates y alfajores", alt_en: "Handmade basket with coffee, chocolates and alfajores" }
+  - name: "Agradecimientos y maestros"
+    name_en: "Thank-you and teacher gifts"
+    photos:
+      - { post: "Cz9LLk9O1KO", alt: "Galleta de lápiz para el Día del Maestro", alt_en: "Pencil cookie for Teachers' Day" }
+      - { post: "CilMup6PtoX", alt: "Galletas de agradecimiento personalizadas", alt_en: "Custom thank-you cookies" }
+      - { post: "CocqxTQuuiX", alt: "Galleta de conejo para la entrada a clases", alt_en: "Bunny cookie for back to school" }
+
+mesas-de-dulces:
+  - name: "Baby shower"
+    name_en: "Baby shower"
+    photos:
+      - { post: "ClkFAJQpAJ_", alt: "Mesa de dulces para baby shower", alt_en: "Baby shower dessert table" }
+      - { post: "Clma64VPVUj", alt: "Popcakes para baby shower", alt_en: "Baby shower cake pops" }
+      - { post: "Clma4OJP9yG", alt: "Cupcakes para baby shower", alt_en: "Baby shower cupcakes" }
+      - { post: "ClmbCQPvASE", alt: "Trufas con corona", alt_en: "Truffles with crowns" }
+      - { post: "ClmbHCivEFa", alt: "Postrecitos en vaso", alt_en: "Little desserts in cups" }
+      - { post: "CkjhFBJv22P", alt: "Galletas para revelación de género", alt_en: "Gender reveal cookies" }
+  - name: "Cumpleaños y fiestas"
+    name_en: "Birthdays and parties"
+    photos:
+      - { post: "CHIs49YFwMz", alt: "Mesa de cupcakes", alt_en: "Cupcake table", cover: true }
+      - { post: "CsFGaD-P78n", alt: "Donitas cubiertas de chocolate para mesa de dulces", alt_en: "Chocolate-covered mini doughnuts for a dessert table" }
+      - { post: "CjGFy_RuaiU", alt: "Donitas decoradas de animales", alt_en: "Animal mini doughnuts" }
+      - { post: "B_sqCgrlPAC", alt: "Galleta de camión para un cumpleaños", alt_en: "Truck cookie for a birthday" }
+  - name: "Primera comunión"
+    name_en: "First communion"
+    photos:
+      - { post: "CfEixu4O4ui", alt: "Galleta para primera comunión", alt_en: "First communion cookie" }

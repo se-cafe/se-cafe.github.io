@@ -71,6 +71,15 @@ hugo --gc --minify
   each order in a Google Sheet. The site posts JSON as text/plain with `mode: no-cors`, so it cannot read the
   reply; on phones it waits for the request before opening WhatsApp. While `order_endpoint` is empty, the
   fallback is FormSubmit to `order_email` (hidden multipart form into a hidden iframe).
+- Galleries: `data/galleries.yaml` (keyed by product id) lists motifs (`name`, `name_en`) with Instagram posts
+  (`post` code, `alt`, `alt_en`) for Pasteles personalizados, Regalos personalizados and Mesas de dulces. The card's
+  photo and a "Ver diseños" button open `sc/gallery.html` (a dialog rendered after the card; script in
+  `hooks/body-end/sc-gallery.html`): motif chips, a grid, a large view (arrows, keys, swipe). "Quiero uno así" opens
+  the cart dialog with the motif and the photo's post link as notes; "Quiero algo diferente" opens the custom-order
+  form with the product chosen (on another page via `?producto=`). Photo files go in `assets/media/galeria/<product id>/<post>.jpg`; while one is missing its tile
+  is a placeholder linking to the post. Tiles are 4:5, cropped at the photo's `focus` (default Center); the card's
+  photo is the one marked `cover: true`. Download the full-size original (`instagram.com/p/<post>/media/?size=l`),
+  not the post page's og:image, which is a small square crop.
 - Header: frosted translucent bar, pill-shaped menu links, and on phones a floating rounded menu card
   (style taken from leeannvidal/personal_website `navbar_debug.css`). Phone rules are in the "Phone layout"
   part of `custom.css` (header CTA hidden below 1024px, as the menu card has it).

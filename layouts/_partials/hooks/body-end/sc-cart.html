@@ -96,7 +96,7 @@
     });
     document.getElementById('sc-add-opts-wrap').hidden = cur.options.length < 2;
     document.getElementById('sc-add-tbc').hidden = cur.options.length > 0;
-    qty.value = 1; notes.value = '';
+    qty.value = 1; notes.value = b.dataset.notes || '';   // the gallery (sc/gallery.html) passes the chosen motif
     update(); dlg.returnValue = ''; dlg.showModal();
   });
   optsBox.addEventListener('change', update);

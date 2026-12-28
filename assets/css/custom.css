@@ -791,3 +791,85 @@ section.sc-band > .home-section-bg {
 .sc-banner--comunion .sc-banner-item-text span { color: #b08a3a; }
 .sc-banner--comunion .sc-anim-toggle { color: #4a3b22; border-color: rgba(74,59,34,.3); background: rgba(255,255,255,.6); }
 @media (max-width: 640px) { .sc-dove { left: auto; right: 6%; top: 4%; width: 42px; } }
+
+/* ---------- Product galleries (sc/gallery.html, hooks/body-end/sc-gallery.html) ---------- */
+.sc-card-gal { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; position: relative; }
+.sc-card-gal .sc-ph { height: 100%; }
+.sc-gal-badge {
+  position: absolute; left: .7rem; bottom: .7rem; padding: .3rem .7rem; border-radius: 999px;
+  background: color-mix(in srgb, var(--sc-surface) 88%, transparent); color: var(--sc-accent);
+  font-size: .78rem; font-weight: 800; box-shadow: 0 4px 12px rgba(0, 0, 0, .15); backdrop-filter: blur(4px);
+}
+.sc-card-gal:hover img { transform: scale(1.03); }
+.sc-card-gal img { transition: transform .3s; }
+.sc-card-actions { margin-top: auto; padding-top: .9rem; display: flex; flex-wrap: wrap; gap: .5rem; }
+.sc-card-actions .sc-add { margin: 0; }
+.sc-see {
+  display: inline-flex; align-items: center; gap: .35rem; padding: .45rem .95rem .45rem .7rem; border-radius: 999px; cursor: pointer;
+  font: inherit; font-weight: 700; font-size: .88rem; background: var(--sc-accent); color: var(--sc-accent-ink);
+  border: 1.5px solid var(--sc-accent); transition: filter .15s, transform .15s;
+}
+.sc-see:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.sc-see svg { width: 1rem; height: 1rem; stroke: currentColor; stroke-width: 2; fill: none; }
+
+.sc-dialog.sc-gallery { width: min(60rem, calc(100vw - 2rem)); height: min(48rem, calc(100dvh - 2rem)); }
+.sc-gal-body { height: 100%; display: flex; flex-direction: column; gap: .8rem; padding: 1.5rem 1.5rem 1.1rem; position: relative; }
+.sc-gal-lead { margin: -.3rem 0 0; color: var(--sc-muted); font-size: .9rem; }
+.sc-gal-chips { display: flex; gap: .4rem; overflow-x: auto; padding-bottom: .2rem; scrollbar-width: thin; flex: none; }
+.sc-gal-chips button {
+  flex: none; padding: .35rem .85rem; border-radius: 999px; cursor: pointer; font: inherit; font-size: .85rem; font-weight: 700;
+  border: 1.5px solid var(--sc-line); background: var(--sc-bg); color: var(--sc-ink);
+}
+.sc-gal-chips button:hover { border-color: var(--sc-accent); }
+.sc-gal-chips button.is-on { background: var(--sc-accent); border-color: var(--sc-accent); color: var(--sc-accent-ink); }
+.sc-gal-grid {
+  list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: .6rem; align-content: start;
+}
+.sc-gal-grid li[hidden] { display: none; }
+.sc-gal-tile {
+  display: block; position: relative; width: 100%; aspect-ratio: 4 / 5; padding: 0; border: 0; border-radius: .9rem; overflow: hidden;
+  background: var(--sc-soft); cursor: zoom-in; color: var(--sc-muted); text-decoration: none;
+}
+.sc-gal-tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s; }
+.sc-gal-tile:hover img { transform: scale(1.05); }
+.sc-gal-missing { cursor: pointer; }
+.sc-gal-missing .sc-ph { height: 100%; font-size: .75rem; padding: .5rem; text-align: center; }
+.sc-gal-ig { position: absolute; left: 0; right: 0; bottom: .45rem; text-align: center; font-size: .7rem; font-weight: 800; color: var(--sc-accent); }
+.sc-gallery.is-viewing .sc-gal-grid, .sc-gallery.is-viewing .sc-gal-chips, .sc-gallery.is-viewing .sc-gal-lead { display: none; }
+.sc-gal-view { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: .5rem; position: relative; }
+.sc-gal-view[hidden] { display: none; }
+.sc-gal-view img { flex: 1; min-height: 0; max-width: 100%; object-fit: contain; border-radius: .9rem; }
+.sc-gal-nav {
+  position: absolute; top: 45%; transform: translateY(-50%); width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 0; cursor: pointer;
+  background: color-mix(in srgb, var(--sc-surface) 85%, transparent); color: var(--sc-ink); font-size: 1.8rem; line-height: 1;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .2);
+}
+.sc-gal-nav:hover { background: var(--sc-accent); color: var(--sc-accent-ink); }
+.sc-gal-prev { left: .4rem; } .sc-gal-next { right: .4rem; }
+.sc-gal-cap { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 1rem; font-size: .88rem; color: var(--sc-muted); text-align: center; }
+.sc-gal-cap a, .sc-gal-more { color: var(--sc-accent); font-weight: 700; font-size: .85rem; text-decoration: none; }
+.sc-gal-cap a:hover, .sc-gal-more:hover { text-decoration: underline; }
+.sc-gal-back { border: 0; background: none; color: var(--sc-ink); font: inherit; font-size: .85rem; font-weight: 700; cursor: pointer; }
+.sc-gal-foot { flex: none; flex-wrap: wrap; }
+.sc-gal-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-left: auto; }
+.sc-gal-actions .sc-add { margin: 0; align-self: center; }
+.sc-gal-actions .sc-add.sc-btn-primary { background: var(--sc-accent); color: var(--sc-accent-ink); border-color: var(--sc-accent); padding: .6rem 1.2rem; }
+.sc-gal-actions .sc-add.sc-btn-primary:hover { filter: brightness(1.08); }
+@media (max-width: 640px) {
+  .sc-dialog.sc-gallery { width: 100vw; height: 100dvh; max-height: 100dvh; max-width: 100vw; border-radius: 0; }
+  .sc-gal-body { padding: 1rem .85rem .8rem; gap: .6rem; }
+  .sc-gal-body .sc-dialog-title { font-size: 1.25rem; }
+  .sc-gal-lead { font-size: .8rem; }
+  .sc-gal-chips button { font-size: .78rem; padding: .3rem .7rem; }
+  .sc-gal-grid { grid-template-columns: 1fr 1fr; gap: .45rem; }
+  .sc-gal-cap { font-size: .8rem; }
+  .sc-gal-foot { gap: .5rem; }
+  .sc-gal-more { font-size: .78rem; }
+  .sc-gal-actions { width: 100%; }
+  .sc-gal-actions .sc-btn { flex: 1; justify-content: center; text-align: center; font-size: .82rem; padding: .6rem .5rem; }
+  .sc-gal-badge { font-size: .68rem; left: .45rem; bottom: .45rem; padding: .2rem .5rem; }
+  .sc-card-actions { gap: .4rem; }
+  .sc-see { width: 100%; justify-content: center; padding-inline: .5rem; font-size: .82rem; }
+}
+@media (prefers-reduced-motion: reduce) { .sc-card-gal img, .sc-gal-tile img { transition: none; } }

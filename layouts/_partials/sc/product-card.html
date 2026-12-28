@@ -1,20 +1,53 @@
 {{/* One product card. Context: dict "item" (the item in the page's language) and "es" (the same item in
      data/products.yaml, which holds the cart options and their prices). Unless the item has cart: false,
-     the card gets an "add to cart" button that opens the dialog of hooks/body-end/sc-cart.html. */}}
+     the card gets an "add to cart" button that opens the dialog of hooks/body-end/sc-cart.html.
+     If data/galleries.yaml has a gallery for the item, the photo and a "Ver diseños" button open it
+     (sc/gallery.html, rendered right after the card); the card's photo is then the first gallery photo found,
+     unless the item has its own image. */}}
 {{ $it := .item }}{{ $es := .es | default .item }}
+{{ $id := $es.name | anchorize }}
+{{ $gal := index hugo.Data.galleries $id }}
+{{ $file := cond (ne ($it.image | default "") "") (printf "products/%s" $it.image) "" }}
+{{ $count := 0 }}{{ $anchor := "smart" }}{{ $first := "" }}{{ $firstA := "Center" }}
+{{ range $gal }}{{ range .photos }}
+  {{ $count = add $count 1 }}
+  {{ $f := printf "galeria/%s/%s.jpg" $id .post }}
+  {{ if resources.Get (printf "media/%s" $f) }}
+    {{ if eq $first "" }}{{ $first = $f }}{{ $firstA = .focus | default "Center" }}{{ end }}
+    {{ if and (eq $file "") .cover }}{{ $file = $f }}{{ $anchor = .cover_focus | default (.focus | default "Center") }}{{ end }}
+  {{ end }}
+{{ end }}{{ end }}
+{{ if and (eq $file "") (ne $first "") }}{{ $file = $first }}{{ $anchor = $firstA }}{{ end }}
 <article class="sc-card">
-  <div class="sc-card-img">{{ partial "sc/image.html" (dict "file" (cond (ne $it.image "") (printf "products/%s" $it.image) "") "size" "800x600" "alt" $it.name "label" (i18n "sc_photo_soon")) }}</div>
+  {{ $img := partial "sc/image.html" (dict "file" $file "size" "800x600" "anchor" $anchor "alt" $it.name "label" (i18n "sc_photo_soon")) }}
+  {{ if $gal }}
+  <button type="button" class="sc-card-img sc-card-gal" data-sc-gallery="{{ $id }}" aria-label="{{ i18n "sc_gallery_view" }}: {{ $it.name }}">
+    {{ $img }}<span class="sc-gal-badge">{{ i18n "sc_gallery_view" }} · {{ $count }}</span>
+  </button>
+  {{ else }}
+  <div class="sc-card-img">{{ $img }}</div>
+  {{ end }}
   <div class="sc-card-body">
     <div class="sc-card-head">
       <h3>{{ $it.name }}</h3>
       {{ with $it.price }}<span class="sc-price">{{ . }}</span>{{ end }}
     </div>
     {{ with $it.description }}<p>{{ . }}</p>{{ end }}
-    {{ if ne $es.cart false }}
-    <button class="sc-add" type="button" data-id="{{ $es.name | anchorize }}" data-name="{{ $it.name }}"
-      data-options="{{ partial "sc/cart-options.html" (dict "item" $it "es" $es) | jsonify }}">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ i18n "sc_add" }}
-    </button>
+    {{ if or $gal (ne $es.cart false) }}
+    <div class="sc-card-actions">
+      {{ if $gal }}
+      <button class="sc-see" type="button" data-sc-gallery="{{ $id }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>{{ i18n "sc_gallery_see" }}
+      </button>
+      {{ end }}
+      {{ if ne $es.cart false }}
+      <button class="sc-add" type="button" data-id="{{ $id }}" data-name="{{ $it.name }}"
+        data-options="{{ partial "sc/cart-options.html" (dict "item" $it "es" $es) | jsonify }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{{ i18n "sc_add" }}
+      </button>
+      {{ end }}
+    </div>
     {{ end }}
   </div>
 </article>
+{{ if $gal }}{{ partial "sc/gallery.html" (dict "id" $id "item" $it "es" $es) }}{{ end }}
