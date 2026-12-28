@@ -1,0 +1,13 @@
+{{/* Responsive image from assets/media/<file>, cropped to a size, or a drawn placeholder.
+     Context: dict "file" "size" ("800x600") "alt" "label" (placeholder text). */}}
+{{ $img := "" }}
+{{ with .file }}{{ $img = resources.Get (printf "media/%s" .) }}{{ end }}
+{{ if $img }}
+  {{ $r := $img.Fill (printf "%s webp smart" (.size | default "800x600")) }}
+  <img src="{{ $r.RelPermalink }}" width="{{ $r.Width }}" height="{{ $r.Height }}" alt="{{ .alt }}" loading="lazy" decoding="async">
+{{ else }}
+  <div class="sc-ph" role="img" aria-label="{{ .alt }}">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="18" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M20 30c4-6 8-6 12 0s8 6 12 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M26 10c-2 3 2 5 0 8M34 8c-2 3 2 5 0 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    {{ with .label }}<span>{{ . }}</span>{{ end }}
+  </div>
+{{ end }}

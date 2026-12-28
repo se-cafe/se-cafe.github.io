@@ -1,0 +1,38 @@
+{{/* Contact, delivery methods, opening hours (if any) and map, from data/shop.yaml.
+     content.map: false hides the map. */}}
+{{ $c := .wcBlock.content | default dict }}
+{{ $shop := hugo.Data.shop }}
+{{ $show_map := ne $c.map false }}
+<div class="sc-wrap not-prose">
+  {{ with $c.title }}<h2 class="sc-h2">{{ . }}</h2>{{ end }}
+  {{ with $c.text }}<div class="sc-lead">{{ . | markdownify }}</div>{{ end }}
+  <div class="sc-info">
+    <div class="sc-panel">
+      <h3 class="sc-h3">Pedidos y consultas</h3>
+      <p class="sc-address">Escribinos por WhatsApp o Instagram y te respondemos lo antes posible.</p>
+      {{ partial "sc/contact-buttons.html" (dict "msg" "Hola Sé Café, quisiera hacer una consulta.") }}
+      <h3 class="sc-h3 sc-mt">Dónde estamos</h3>
+      <p class="sc-address">{{ $shop.address }}</p>
+      {{ with $shop.maps_link }}<div class="sc-buttons"><a class="sc-btn" href="{{ . }}" target="_blank" rel="noopener">Ver en el mapa</a></div>{{ end }}
+    </div>
+    {{ with $shop.delivery }}
+    <div class="sc-panel">
+      <h3 class="sc-h3">Métodos de entrega</h3>
+      <dl class="sc-hours sc-delivery">
+        {{ range . }}<div><dt>{{ .title }}</dt><dd>{{ .text }}</dd></div>{{ end }}
+      </dl>
+    </div>
+    {{ end }}
+    {{ with $shop.hours }}
+    <div class="sc-panel">
+      <h3 class="sc-h3">Horario</h3>
+      <dl class="sc-hours">
+        {{ range . }}<div><dt>{{ .days }}</dt><dd>{{ .time }}</dd></div>{{ end }}
+      </dl>
+    </div>
+    {{ end }}
+  </div>
+  {{ if and $show_map $shop.maps_embed }}
+  <div class="sc-map"><iframe src="{{ $shop.maps_embed | safeURL }}" title="Mapa: {{ $shop.address }}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
+  {{ end }}
+</div>

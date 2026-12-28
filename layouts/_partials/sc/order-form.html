@@ -1,0 +1,85 @@
+{{/* Order form. Nothing is sent to a server: on submit, the script writes the answers into a
+     WhatsApp message and opens wa.me with it (number from data/shop.yaml), so the customer
+     only has to press "send" in WhatsApp. Product options come from data/products.yaml. */}}
+{{ $shop := hugo.Data.shop }}
+{{ with $shop.whatsapp }}
+<form class="sc-form" id="sc-order-form" data-wa="{{ . }}" novalidate>
+  <div class="sc-form-grid">
+    <label class="sc-field">
+      <span>Nombre *</span>
+      <input name="nombre" type="text" autocomplete="name" required>
+    </label>
+    <label class="sc-field">
+      <span>¿Qué querés pedir? *</span>
+      <select name="producto" required>
+        <option value="">Elegí una opción</option>
+        {{ range hugo.Data.products.categories }}
+        <optgroup label="{{ .name }}">
+          {{ range .items }}<option>{{ .name }}</option>{{ end }}
+        </optgroup>
+        {{ end }}
+        <option>Otro</option>
+      </select>
+    </label>
+    <label class="sc-field">
+      <span>Fecha de entrega *</span>
+      <input name="fecha" type="date" required>
+    </label>
+    <label class="sc-field">
+      <span>Cantidad de personas (aprox.)</span>
+      <input name="personas" type="number" min="1" inputmode="numeric">
+    </label>
+    <label class="sc-field sc-field-wide">
+      <span>Temática y colores</span>
+      <input name="tematica" type="text" placeholder="Ej.: Star Wars, blanco y negro">
+    </label>
+    <fieldset class="sc-field sc-field-wide">
+      <legend>Entrega *</legend>
+      <div class="sc-radios">
+        {{ range $i, $d := $shop.delivery }}
+        <label><input type="radio" name="entrega" value="{{ $d.title }}"{{ if eq $i 0 }} required{{ end }}> {{ $d.title }}</label>
+        {{ end }}
+      </div>
+    </fieldset>
+    <label class="sc-field sc-field-wide">
+      <span>Detalles o ideas</span>
+      <textarea name="detalles" rows="4" placeholder="Sabores, tamaño, mensaje para el pastel..."></textarea>
+    </label>
+  </div>
+  <p class="sc-form-hint">¿Tenés una foto o un diseño de referencia? Enviala en el mismo chat de WhatsApp después de este mensaje.</p>
+  <p class="sc-form-error" role="alert" hidden>Completá los campos marcados con *.</p>
+  <div class="sc-buttons sc-buttons-center"><button class="sc-btn sc-btn-primary sc-btn-lg" type="submit">Enviar pedido por WhatsApp</button></div>
+</form>
+<script>
+(function () {
+  var form = document.getElementById('sc-order-form');
+  if (!form) return;
+  var date = form.elements.fecha;
+  var today = new Date();
+  today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
+  date.min = today.toISOString().slice(0, 10);
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var err = form.querySelector('.sc-form-error');
+    if (!form.checkValidity()) { err.hidden = false; form.reportValidity(); return; }
+    err.hidden = true;
+    var f = form.elements;
+    var fecha = f.fecha.value ? new Date(f.fecha.value + 'T12:00:00').toLocaleDateString('es-CR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+    var lines = [
+      'Hola Sé Café, quisiera hacer un pedido.',
+      '',
+      '*Nombre:* ' + f.nombre.value.trim(),
+      '*Producto:* ' + f.producto.value,
+      '*Fecha de entrega:* ' + fecha
+    ];
+    if (f.personas.value) lines.push('*Personas (aprox.):* ' + f.personas.value);
+    if (f.tematica.value.trim()) lines.push('*Temática y colores:* ' + f.tematica.value.trim());
+    lines.push('*Entrega:* ' + f.entrega.value);
+    if (f.detalles.value.trim()) lines.push('*Detalles:* ' + f.detalles.value.trim());
+    var url = 'https://wa.me/' + form.dataset.wa + '?text=' + encodeURIComponent(lines.join('\n'));
+    window.open(url, '_blank', 'noopener') || (window.location.href = url);
+  });
+})();
+</script>
+{{ end }}

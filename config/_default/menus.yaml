@@ -1,0 +1,16 @@
+main:
+  - name: Inicio
+    url: '/'
+    weight: 10
+  - name: Catálogo
+    url: '/catalogo/'
+    weight: 20
+  - name: Pedidos
+    url: '/pedidos/'
+    weight: 30
+  - name: Nosotros
+    url: '/nosotros/'
+    weight: 40
+  - name: Contacto
+    url: '/contacto/'
+    weight: 50

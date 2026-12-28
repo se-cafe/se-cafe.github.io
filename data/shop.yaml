@@ -1,0 +1,25 @@
+# Shop details used on the home, Pedidos and Contacto pages.
+# Source: the shop's Instagram (@_se_cafe) and its catalogue at secafe.my.canva.site.
+name: "Sé Café"
+tagline: "Repostería artesanal a base de café"
+instagram: "https://www.instagram.com/_se_cafe/"
+instagram_handle: "@_se_cafe"
+catalog: "https://wa.me/c/50684045619"   # WhatsApp product catalogue
+address: "Frailes, Desamparados, San José, Costa Rica"
+maps_link: "https://www.google.com/maps/search/?api=1&query=Frailes%2C+Desamparados%2C+San+Jos%C3%A9%2C+Costa+Rica"
+maps_embed: "https://www.google.com/maps?q=Frailes,+Desamparados,+San+Jos%C3%A9,+Costa+Rica&z=13&output=embed"
+phone: "+506 8404 5619"
+whatsapp: "50684045619"   # international form, no + or spaces
+email: ""
+
+# How customers get their order (Instagram highlight "Métodos de entrega").
+delivery:
+  - title: "Entrega personal"
+    text: "En Frailes y alrededores."
+  - title: "Retiro personal"
+    text: "Coordiná el retiro con nosotros y te enviamos la dirección."
+  - title: "Envío por mensajero"
+    text: "Te lo hacemos llegar por medio de un mensajero."
+
+# Opening hours. Empty: Sé Café works by order (pedidos por WhatsApp).
+hours: []

@@ -1,0 +1,11 @@
+{{/* One product card. Context: an item of data/products.yaml. */}}
+<article class="sc-card">
+  <div class="sc-card-img">{{ partial "sc/image.html" (dict "file" (cond (ne .image "") (printf "products/%s" .image) "") "size" "800x600" "alt" .name "label" "Foto próximamente") }}</div>
+  <div class="sc-card-body">
+    <div class="sc-card-head">
+      <h3>{{ .name }}</h3>
+      {{ with .price }}<span class="sc-price">{{ . }}</span>{{ end }}
+    </div>
+    {{ with .description }}<p>{{ . }}</p>{{ end }}
+  </div>
+</article>

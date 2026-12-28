@@ -1,0 +1,21 @@
+{{/* Photo strip linking to Instagram. Uses every image in assets/media/instagram/
+     (newest file names last; up to content.count, default 6). Placeholders if empty. */}}
+{{ $c := .wcBlock.content | default dict }}
+{{ $shop := hugo.Data.shop }}
+{{ $n := $c.count | default 6 }}
+{{ $imgs := resources.Match "media/instagram/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG}" }}
+<div class="sc-wrap not-prose">
+  {{ with $c.title }}<h2 class="sc-h2">{{ . }}</h2>{{ end }}
+  {{ with $c.text }}<div class="sc-lead">{{ . | markdownify }}</div>{{ end }}
+  <div class="sc-insta">
+    {{ if $imgs }}
+      {{ range first $n $imgs }}
+      {{ $r := .Fill "500x500 webp smart" }}
+      <a href="{{ $shop.instagram }}" target="_blank" rel="noopener"><img src="{{ $r.RelPermalink }}" width="500" height="500" alt="Foto de {{ $shop.name }} en Instagram" loading="lazy" decoding="async"></a>
+      {{ end }}
+    {{ else }}
+      {{ range seq $n }}<a href="{{ $shop.instagram }}" target="_blank" rel="noopener">{{ partial "sc/image.html" (dict "alt" "Foto de Instagram") }}</a>{{ end }}
+    {{ end }}
+  </div>
+  <div class="sc-buttons sc-buttons-center"><a class="sc-btn" href="{{ $shop.instagram }}" target="_blank" rel="noopener">Seguinos en Instagram {{ $shop.instagram_handle }}</a></div>
+</div>

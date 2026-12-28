@@ -1,0 +1,19 @@
+{{/* How to order: numbered steps (content.steps: list of {title, text}), then either the order
+     form that writes a WhatsApp message (content.form: true) or contact buttons. */}}
+{{ $c := .wcBlock.content | default dict }}
+<div class="sc-wrap not-prose">
+  {{ with $c.title }}<h2 class="sc-h2">{{ . }}</h2>{{ end }}
+  {{ with $c.text }}<div class="sc-lead">{{ . | markdownify }}</div>{{ end }}
+  {{ with $c.steps }}
+  <ol class="sc-steps">
+    {{ range . }}<li><h3>{{ .title }}</h3>{{ with .text }}<p>{{ . | markdownify }}</p>{{ end }}</li>{{ end }}
+  </ol>
+  {{ end }}
+  {{ with $c.note }}<p class="sc-note">{{ . | markdownify }}</p>{{ end }}
+  {{ if $c.form }}
+    {{ with $c.form_title }}<h3 class="sc-h2 sc-form-title" id="formulario">{{ . }}</h3>{{ end }}
+    {{ partial "sc/order-form.html" . }}
+    <p class="sc-note sc-mt">¿Preferís escribirnos directamente?</p>
+  {{ end }}
+  <div class="sc-center">{{ partial "sc/contact-buttons.html" (dict "msg" ($c.whatsapp_message | default "Hola Sé Café, quisiera hacer un pedido.")) }}</div>
+</div>

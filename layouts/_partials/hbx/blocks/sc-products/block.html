@@ -1,0 +1,28 @@
+{{/* Product cards from data/products.yaml.
+     content.featured: true shows only items marked featured, in one grid (home page);
+     otherwise every category gets its own heading and grid (Carta page).
+     content.link: optional {text, url} button under the grid. */}}
+{{ $c := .wcBlock.content | default dict }}
+{{ $cats := hugo.Data.products.categories }}
+<div class="sc-wrap not-prose">
+  {{ with $c.title }}<h2 class="sc-h2">{{ . }}</h2>{{ end }}
+  {{ with $c.text }}<div class="sc-lead">{{ . | markdownify }}</div>{{ end }}
+  {{ if $c.featured }}
+    <div class="sc-grid">
+      {{ range $cats }}{{ range .items }}{{ if .featured }}{{ partial "sc/product-card.html" . }}{{ end }}{{ end }}{{ end }}
+    </div>
+  {{ else }}
+    {{ if gt (len $cats) 1 }}
+    <nav class="sc-chips" aria-label="Categorías">
+      {{ range $cats }}<a href="#{{ .name | anchorize }}">{{ .name }}</a>{{ end }}
+    </nav>
+    {{ end }}
+    {{ range $cats }}
+    <section class="sc-category" id="{{ .name | anchorize }}">
+      <h3 class="sc-h3">{{ .name }}</h3>
+      <div class="sc-grid">{{ range .items }}{{ partial "sc/product-card.html" . }}{{ end }}</div>
+    </section>
+    {{ end }}
+  {{ end }}
+  {{ with $c.link }}<div class="sc-buttons sc-buttons-center"><a class="sc-btn" href="{{ .url | relURL }}">{{ .text }}</a></div>{{ end }}
+</div>

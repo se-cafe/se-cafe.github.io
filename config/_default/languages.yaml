@@ -1,0 +1,6 @@
+# Spanish only.
+es:
+  locale: es-cr
+  label: ESP
+  title: Sé Café
+  weight: 1

@@ -1,0 +1,38 @@
+# Hugo settings. Site name and identity are in params.yaml.
+title: 'Sé Café'
+baseURL: 'https://se-cafe.github.io/'
+
+defaultContentLanguage: es
+defaultContentLanguageInSubdir: false
+removePathAccents: true
+hasCJKLanguage: false
+
+build:
+  writeStats: true
+enableGitInfo: false
+enableEmoji: true
+enableRobotsTXT: true
+disableAliases: true
+summaryLength: 30
+outputs:
+  home: [HTML]
+  section: [HTML]
+  page: [HTML]
+disableKinds: [taxonomy, term, RSS]
+imaging:
+  resampleFilter: lanczos
+  anchor: smart
+  jpeg:
+    quality: 85
+  webp:
+    quality: 85
+timeout: 600000
+markup:
+  _merge: deep
+security:
+  _merge: deep
+  # Hugo 0.163+ no longer allows the Tailwind CLI by default; list it explicitly (defaults kept).
+  exec:
+    allow: ['^(dart-)?sass(-embedded)?$', '^go$', '^git$', '^node$', '^npx$', '^postcss$', '^tailwindcss$']
+sitemap:
+  _merge: deep

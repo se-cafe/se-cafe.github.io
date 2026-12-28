@@ -1,0 +1,13 @@
+{{/* Text section with an optional photo beside it (content.image in assets/media/).
+     content.title, content.text (Markdown). */}}
+{{ $page := .wcPage }}
+{{ $c := .wcBlock.content | default dict }}
+<div class="sc-wrap not-prose">
+  <div class="sc-split{{ if not $c.image }} sc-split-single{{ end }}">
+    {{ if $c.image }}<div class="sc-split-img">{{ partial "sc/image.html" (dict "file" $c.image "size" "900x1100" "alt" ($c.image_alt | default $c.title)) }}</div>{{ end }}
+    <div class="sc-split-text">
+      {{ with $c.title }}<h2 class="sc-h2 sc-left">{{ . }}</h2>{{ end }}
+      {{ with $c.text }}<div class="sc-prose">{{ . | $page.RenderString }}</div>{{ end }}
+    </div>
+  </div>
+</div>

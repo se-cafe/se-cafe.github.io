@@ -1,0 +1,59 @@
+# Products on the Catálogo page, grouped by category in this order.
+# Each item: name, description, price (text), image (file in assets/media/products/),
+# featured (true: shown on the home page).
+# Source: the shop's seasonal catalogue (secafe.my.canva.site) and Instagram. Prices in colones.
+categories:
+  - name: "Chocolatería y dulces de café"
+    items:
+      - name: "Alfajores"
+        description: "Sabor a vainilla, rellenos de ganache de café y cubiertos de chocolate."
+        price: "₡2.000 · caja de 3: ₡5.000"
+        image: "alfajores.jpg"
+        featured: true
+      - name: "Chocolates rellenos"
+        description: "Rellenos de ganache de café, dulce de leche o mermeladas."
+        price: "2 por ₡1.500 · caja de 5: ₡3.200"
+        image: "chocolates-rellenos.jpg"
+        featured: true
+      - name: "Brownies"
+        description: "Hechos con harina de cascarilla de café y decorados en fondant. Caja de 2."
+        price: "₡2.500"
+        image: "brownies.jpg"
+        featured: true
+      - name: "Suspiros de café"
+        description: "Con semillas de nuez y chocolate. Paquete de 3."
+        price: "₡500"
+        image: "suspiros-cafe.jpg"
+        featured: true
+      - name: "Galletas de vainilla"
+        description: "7 galletas. Con jarra de losa: ₡5.000 (la jarra sola, ₡2.500)."
+        price: "₡3.000"
+        image: "galletas-jarra.jpg"
+  - name: "Regalos"
+    items:
+      - name: "Traje de Santa"
+        description: "1 alfajor, 2 brownies, 7 galletas, 2 chocolates y una jarra de losa."
+        price: "₡10.200"
+        image: "traje-de-santa.jpg"
+      - name: "Alfajores y chocolates"
+        description: "Caja con rellenos de ganache de café y dulce de leche."
+        price: "₡7.500"
+        image: ""
+      - name: "Regalos personalizados"
+        description: "Detalles dulces y estéticos para regalar a tus grupos."
+        price: "A convenir"
+        image: ""
+  - name: "Para tus eventos"
+    items:
+      - name: "Pasteles personalizados"
+        description: "Diseños únicos e hiperrealistas, esculpidos a mano, con sabores exquisitos."
+        price: "Bajo pedido"
+        image: ""
+      - name: "Mesas de dulces"
+        description: "De acuerdo a tus necesidades y las de tus invitados."
+        price: "Bajo pedido"
+        image: ""
+      - name: "Opciones veganas"
+        description: "Preguntanos por las opciones veganas disponibles."
+        price: ""
+        image: ""

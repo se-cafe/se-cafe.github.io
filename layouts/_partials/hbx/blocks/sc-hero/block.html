@@ -1,0 +1,29 @@
+{{/* Sé Café hero: logo (content.logo), tagline, text and buttons on the left, a photo
+     (content.image) on the right. Files in assets/media/. Stacks on phones. */}}
+{{ $c := .wcBlock.content | default dict }}
+{{ $shop := hugo.Data.shop }}
+<div class="sc-hero not-prose">
+  <div class="sc-hero-inner">
+    <div class="sc-hero-copy">
+      {{ with $c.logo }}{{ with resources.Get (printf "media/%s" .) }}
+        {{ $l := .Resize "520x webp" }}
+        <img class="sc-hero-logo" src="{{ $l.RelPermalink }}" width="{{ $l.Width }}" height="{{ $l.Height }}" alt="{{ $shop.name }}">
+      {{ end }}{{ else }}
+        <h1>{{ $c.title | default $shop.name }}</h1>
+      {{ end }}
+      {{ with $c.logo }}<h1 class="sr-only">{{ $shop.name }}</h1>{{ end }}
+      <p class="sc-hero-tagline">{{ $c.tagline | default $shop.tagline }}</p>
+      {{ with $c.text }}<div class="sc-hero-text">{{ . | markdownify }}</div>{{ end }}
+      {{ with $c.buttons }}
+      <div class="sc-buttons">
+        {{ range $i, $b := . }}
+        <a class="sc-btn {{ if eq $i 0 }}sc-btn-primary{{ end }}" href="{{ $b.url | relURL }}"{{ if hasPrefix $b.url "http" }} target="_blank" rel="noopener"{{ end }}>{{ $b.text }}</a>
+        {{ end }}
+      </div>
+      {{ end }}
+    </div>
+    {{ with $c.image }}
+    <div class="sc-hero-photo">{{ partial "sc/image.html" (dict "file" . "size" "900x1100" "alt" ($c.image_alt | default $shop.name)) }}</div>
+    {{ end }}
+  </div>
+</div>

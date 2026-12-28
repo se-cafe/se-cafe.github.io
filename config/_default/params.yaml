@@ -1,0 +1,81 @@
+# Hugo Blox settings. Schema: hugoblox.com/schema/v2. Docs: https://docs.hugoblox.com/
+hugoblox:
+  schema: "2.0"
+
+  identity:
+    name: "Sé Café"
+    organization: "Sé Café"
+    type: organization
+    tagline: "Repostería artesanal a base de café"
+    description: "Sé Café: repostería artesanal a base de café en Frailes, Desamparados (Costa Rica). Chocolatería, pasteles personalizados, mesas de dulces y opciones veganas."
+    social:
+      twitter: ""
+
+  theme:
+    mode: system          # follows the visitor's light/dark setting
+    pack: "secafe"        # data/themes/secafe.yaml
+
+  typography:
+    pack: "obrador"       # data/fonts/obrador.yaml
+
+  layout:
+    radius: "lg"
+    spacing: "comfortable"
+
+  header:
+    enable: true
+    style: navbar
+    sticky: true
+    align: left
+    search: false
+    theme_toggle: true
+    theme_picker: false
+    language_switcher: false
+    cta:
+      enable: true
+      text: "Hacer un pedido"
+      url: "/pedidos/#formulario"
+
+  footer:
+    style: minimal
+    language_switcher: false
+    text: ""
+
+  copyright:
+    notice: "© {year} Sé Café"
+    license:
+      type: ""
+
+  seo:
+    title: ""
+
+  content:
+    math:
+      enable: false
+    toc:
+      enable: false
+    reading_time:
+      enable: false
+
+  search:
+    enable: false
+
+  comments:
+    enable: false
+
+  repository:
+    enable: false
+
+  locale:
+    date_format: "2 Jan 2006"
+    time_format: "15:04"
+    address_format: es
+
+  security:
+    frame_options: allow
+
+  privacy:
+    enable: false
+
+  debug:
+    enable: false
