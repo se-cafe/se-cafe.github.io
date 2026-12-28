@@ -82,7 +82,8 @@ hugo --gc --minify
   not the post page's og:image, which is a small square crop.
 - Header: frosted translucent bar, pill-shaped menu links, and on phones a floating rounded menu card
   (style taken from leeannvidal/personal_website `navbar_debug.css`). Phone rules are in the "Phone layout"
-  part of `custom.css` (header CTA hidden below 1024px, as the menu card has it).
+  part of `custom.css` (header CTA hidden below 1024px, as the menu card has it; the menu button shows the word
+  "Menú"/"Menu" instead of the three lines, drawn in CSS by language, so the theme's navbar template is not overridden).
 - Theme bug fixes copied from the personal site: `layouts/_partials/functions/build_links.html` (Hugo
   0.161+ nil map), `functions/typography.html` (Google Fonts weights joined with `;`), `site_footer.html`
   (no Hugo Blox credit line). Re-check after `hugo mod get -u`.

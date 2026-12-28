@@ -433,6 +433,13 @@ section.sc-band > .home-section-bg {
   .sc-prefer { margin-top: 1rem; }
 }
 @media (max-width: 1023px) {
+  /* Menu button: the word "Menú" instead of the three lines; the X still shows while the menu is open */
+  #site-header label[for="nav-toggle"] #show-button { display: none; }
+  #site-header input#nav-toggle:not(:checked) + label[for="nav-toggle"]::before {
+    content: "Menú"; padding: .3rem .8rem; border-radius: 999px; font-weight: 700; font-size: .9rem; line-height: 1.2;
+    border: 1.5px solid currentColor;
+  }
+  html[lang^="en"] #site-header input#nav-toggle:not(:checked) + label[for="nav-toggle"]::before { content: "Menu"; }
   #site-header #nav-menu { text-align: left; }
   #site-header #nav-menu a[href*="formulario"] {
     display: block; width: calc(100% - .5rem); margin: .6rem .25rem 0; padding: .65rem 1rem; border-radius: 999px; text-align: center; font-weight: 700;
