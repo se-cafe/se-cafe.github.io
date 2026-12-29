@@ -4,7 +4,9 @@
 **Enviar pedido** en el carrito del sitio, el sitio le manda el pedido y el programa:
 
 1. envía un correo a `leida.marin.urena@gmail.com` con el pedido y el **PDF adjunto**;
-2. agrega una fila a la hoja de cálculo **Pedidos Sé Café** (se crea sola en Google Drive con el primer pedido).
+2. agrega una fila a la hoja de cálculo **Pedidos Sé Café** (se crea sola en Google Drive con el primer pedido);
+3. si el cliente puso su correo, le envía una copia del pedido con el PDF, el adelanto (y los datos de SINPE Móvil
+   de la hoja), la política de cancelación y enlaces para modificarlo o cancelarlo. Responderla le llega a Leida.
 
 No usa servicios externos: todo queda en la cuenta de Google, y el correo de Leida no aparece en el sitio.
 
@@ -98,10 +100,16 @@ Pegar la versión nueva y guardar. Si el cambio usa permisos nuevos, ejecutar `i
 aceptarlos. Después: **Implementar** › **Administrar implementaciones** › lápiz › **Versión: Nueva versión** ›
 **Implementar**. Así la URL sigue siendo la misma y no hay que tocar el sitio.
 
+Cuando sube `SETUP_VERSION`, la hoja se vuelve a preparar sola con el próximo pedido o visita al carrito (columnas,
+pestañas, colores y formato). Para hacerlo en el momento, ejecutar `instalar`.
+
 ## Límites
 
 - Gmail permite unos 100 correos por día en una cuenta personal (pedidos, resumen, recordatorios y reseñas
-  juntos); el programa se detiene en 60 pedidos por día (`MAX_PER_DAY`) por si alguien abusa de la dirección pública.
+  juntos); el programa se detiene en 45 pedidos por día (`MAX_PER_DAY`) por si alguien abusa de la dirección pública,
+  y envía como máximo 30 copias a clientes por día (`MAX_CUSTOMER_PER_DAY`), una por dirección, y ninguna si
+  quedan menos de 10 correos del día, para que siempre lleguen los pedidos a Leida.
 - La hoja guarda teléfonos, correos y cédulas de clientes: compartirla solo con quien la necesite.
-- La URL `/exec` es pública (cualquiera que la tenga puede mandar un "pedido"), pero solo puede enviar correos a
-  Leida, no a otras personas.
+- La URL `/exec` es pública (cualquiera que la tenga puede mandar un "pedido"). Además de los correos a Leida, puede
+  enviar la copia del pedido al correo que se escriba en el carrito: un texto fijo, sin las notas del cliente, con
+  los límites de arriba.

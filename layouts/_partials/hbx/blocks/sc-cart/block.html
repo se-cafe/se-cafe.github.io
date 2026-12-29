@@ -708,7 +708,10 @@ document.addEventListener('DOMContentLoaded', function () {
       if (w) { w.opener = null; settle(step.dataset.computer, true); }
       else settle(step.dataset.blocked, false);   // pop-up blocked (too long after the click): the button does it
     }
-    function tick() { step.textContent = step.dataset.count.replace('%s', left); }
+    function tick() {   // the seconds left in a round badge (.sc-done-num)
+      var parts = step.dataset.count.split('%s');
+      step.textContent = parts[0]; step.append(el('span', 'sc-done-num', String(left)), parts.slice(1).join(''));
+    }
     clearInterval(window.scWaTimer); tick(); stop.parentElement.hidden = false;
     timer = window.scWaTimer = setInterval(function () { left -= 1; if (left <= 0) openWa(); else tick(); }, 1000);
     wa.onclick = function () { settle(d.phone ? step.dataset.blocked : step.dataset.computer, true); };   // the link opens it

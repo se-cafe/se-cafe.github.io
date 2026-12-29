@@ -4,7 +4,8 @@
  * Google Apps Script web app in the shop's Google account. For each order sent from the cart page of
  * https://se-cafe.github.io (block sc-cart) it:
  *   1. emails it, with the order PDF attached, to CONFIG.EMAIL (sent from the account that deploys it);
- *   2. adds a row to the "Pedidos Sé Café" spreadsheet (created in that account's Drive the first time).
+ *   2. adds a row to the "Pedidos Sé Café" spreadsheet (created in that account's Drive the first time);
+ *   3. if the customer gave an email, sends them a copy (customerMail_): summary, PDF, deposit, change/cancel links.
  *
  * The spreadsheet is also where the shop runs things, without touching code:
  *   - "Configuración" tab: maximum per delivery date, pause switch, days of notice, days without deliveries,
@@ -35,7 +36,9 @@ const CONFIG = {
   SENDER_NAME: 'Pedidos Sé Café',
   SHOP_NAME: 'Sé Café',
   SHOP_WHATSAPP: '8404 5619',
-  MAX_PER_DAY: 60,                       // protects the daily Gmail quota if someone abuses the public address
+  MAX_PER_DAY: 45,                       // protects the daily Gmail quota if someone abuses the public address
+  MAX_CUSTOMER_PER_DAY: 30,              // copies of the order to customers per day (one per address per day)
+  SITE: 'https://se-cafe.github.io',     // for the "change or cancel" links in the customer's copy
   MAX_PDF_BYTES: 4 * 1024 * 1024,
   SHEET_NAME: 'Pedidos Sé Café',
   TZ: 'America/Costa_Rica',
@@ -45,7 +48,7 @@ const CONFIG = {
   TAB_NEXT: 'Próximos',
   TAB_TRUSTED: 'Clientes de confianza',
   STATES: ['Nuevo', 'Adelanto pagado', 'Pagado completo', 'Entregado', 'Cancelado'],
-  SETUP_VERSION: '3',
+  SETUP_VERSION: '4',                     // raise it to apply setup_ and style_ again on the next request
 };
 
 // Columns of the orders sheet (first tab), in order. COL.x is the 0-based index.
@@ -120,6 +123,8 @@ function doPost(e) {
       attachments: pdf ? [pdf] : [],
       replyTo: validEmail_(d.email) ? d.email : undefined,   // "Reply" answers the customer when they gave an email
     });
+    // Copy to the customer, when they gave an email (its own failure does not touch the order).
+    try { customerMail_(d, pdf); } catch (ex) { console.error(ex); }
     return reply_(true, avisos.length ? 'sent, ' + avisos.join(', ') : 'sent');
   } catch (ex) {
     console.error(ex);
@@ -354,8 +359,18 @@ function settings_(ss) {
 function book_() {
   const props = PropertiesService.getScriptProperties();
   let ss = null;
-  const id = props.getProperty('sheetId');
-  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (ex) { ss = null; } }
+  // sheetId may be the spreadsheet's ID or its whole address (…/spreadsheets/d/<ID>/edit…): take the ID.
+  const raw = String(props.getProperty('sheetId') || '').trim();
+  const m = raw.match(/\/d\/([A-Za-z0-9_-]{20,})/) || raw.match(/^([A-Za-z0-9_-]{20,})$/);
+  if (raw) {
+    // A sheetId that is set but cannot be opened is an error, not a reason to start an empty spreadsheet.
+    try { ss = SpreadsheetApp.openById(m ? m[1] : raw); ss.getSheets(); }
+    catch (ex) {
+      throw new Error('No se pudo abrir la hoja de "sheetId" (' + raw + '). En Configuración del proyecto › Propiedades del ' +
+        'script, poné solo el ID de la hoja (la parte entre /d/ y /edit de su dirección), sin espacios, de una hoja de esta cuenta. ' + ex.message);
+    }
+    if (m && m[1] !== raw) props.setProperty('sheetId', m[1]);   // store the clean ID
+  }
   if (!ss) {
     ss = SpreadsheetApp.create(CONFIG.SHEET_NAME);
     ss.getSheets()[0].setFrozenRows(1);
@@ -430,6 +445,90 @@ function setup_(ss) {
   p.getRange('A1').setFormula('=QUERY(' + src + ', "select O, S, C, J, E, T, G, F, U, P, H where O >= date \'"&TEXT(TODAY(),"yyyy-mm-dd")&"\' and (P is null or P <> \'Cancelado\') order by O, S", 1)');
   p.setFrozenRows(1);
   p.getRange('A:A').setNumberFormat('ddd d mmm');
+  style_(ss);
+}
+
+// ---------- look of the spreadsheet (the site's colours: Sé Café red and soft pink) ----------
+
+const LOOK = { red: '#a8102a', pink: '#fbecec', band: '#fdf6f6', ink: '#1b1b1b', muted: '#777777', cream: '#fff7e0', line: '#e8cfd3' };
+
+/** A tab's header row: red, white bold text, taller, frozen. */
+function styleHead_(sh, cols) {
+  sh.setFrozenRows(1);
+  sh.getRange(1, 1, 1, cols).setBackground(LOOK.red).setFontColor('#ffffff').setFontWeight('bold')
+    .setVerticalAlignment('middle').setWrap(true);
+  sh.setRowHeight(1, 40);
+}
+
+/** Alternate row colours on a tab (replaces any earlier banding). */
+function band_(sh, cols) {
+  sh.getBandings().forEach(function (b) { b.remove(); });
+  sh.getRange(1, 1, sh.getMaxRows(), cols).applyRowBanding()
+    .setHeaderRowColor(LOOK.red).setFirstRowColor('#ffffff').setSecondRowColor(LOOK.band);
+}
+
+function widths_(sh, list) { list.forEach(function (w, i) { if (w) sh.setColumnWidth(i + 1, w); }); }
+
+function style_(ss) {
+  const n = HEADERS.length;
+  // Orders
+  const sh = ss.getSheets()[0];
+  sh.setTabColor(LOOK.red);
+  band_(sh, n); styleHead_(sh, n);
+  const body = sh.getRange(2, 1, sh.getMaxRows() - 1, n);
+  body.setVerticalAlignment('top').setFontColor(LOOK.ink);
+  widths_(sh, [130, 135, 170, 190, 150, 110, 340, 220, 80, 110, 200, 80, 110, 200, 110, 140, 70, 200, 110, 150, 150, 130, 130]);
+  [COL.productos, COL.notas, COL.fechaTxt, COL.aviso, COL.entrega].forEach(function (c) { sh.getRange(2, c + 1, sh.getMaxRows() - 1, 1).setWrap(true); });
+  sh.getRange(2, COL.recibido + 1, sh.getMaxRows() - 1, 1).setNumberFormat('d mmm yyyy, h:mm');
+  sh.getRange(2, COL.fecha + 1, sh.getMaxRows() - 1, 1).setNumberFormat('ddd d mmm yyyy');
+  [COL.recordatorio, COL.resena].forEach(function (c) { sh.getRange(2, c + 1, sh.getMaxRows() - 1, 1).setNumberFormat('d mmm, h:mm').setFontColor(LOOK.muted); });
+  sh.getRange(2, COL.ref + 1, sh.getMaxRows() - 1, 1).setFontColor(LOOK.muted);
+  [COL.nombre, COL.total].forEach(function (c) { sh.getRange(2, c + 1, sh.getMaxRows() - 1, 1).setFontWeight('bold'); });
+  [COL.puntos, COL.factura, COL.idioma].forEach(function (c) { sh.getRange(2, c + 1, sh.getMaxRows() - 1, 1).setHorizontalAlignment('center'); });
+  sh.getRange(2, COL.estado + 1, sh.getMaxRows() - 1, 1).setFontWeight('bold').setHorizontalAlignment('center');
+  // "Aviso" filled in: orange, so orders to check stand out (this rule and the Estado colours are replaced, not stacked)
+  const aviso = sh.getRange(2, COL.aviso + 1, sh.getMaxRows() - 1, 1);
+  const rules = sh.getConditionalFormatRules().filter(function (r) {
+    return !r.getRanges().some(function (g) { return g.getColumn() === COL.aviso + 1; });
+  });
+  rules.push(SpreadsheetApp.newConditionalFormatRule().whenCellNotEmpty().setBackground('#fde2c0').setFontColor('#8a4b00').setBold(true).setRanges([aviso]).build());
+  sh.setConditionalFormatRules(rules);
+
+  // Próximos (the orders to come)
+  const p = ss.getSheetByName(CONFIG.TAB_NEXT);
+  if (p) {
+    p.setTabColor('#2e7d32');
+    band_(p, 11); styleHead_(p, 11);
+    p.getRange(2, 1, p.getMaxRows() - 1, 11).setVerticalAlignment('top').setWrap(true);
+    p.getRange(2, 1, p.getMaxRows() - 1, 1).setFontWeight('bold').setFontColor(LOOK.red);
+    widths_(p, [120, 100, 170, 110, 150, 150, 340, 110, 150, 140, 220]);
+  }
+
+  // Configuración: labels bold, the values to change on a cream background, explanations grey
+  const c = ss.getSheetByName(CONFIG.TAB_CONFIG);
+  if (c && c.getLastRow()) {
+    const rows = c.getLastRow();
+    c.setTabColor('#555555');
+    c.getRange(1, 1, rows, 3).setVerticalAlignment('middle');
+    c.getRange(1, 1, rows, 1).setFontWeight('bold').setFontColor(LOOK.ink).setWrap(true);
+    c.getRange(1, 2, rows, 1).setBackground(LOOK.cream).setFontWeight('bold').setFontColor(LOOK.red).setHorizontalAlignment('center').setWrap(true)
+      .setBorder(true, true, true, true, true, false, LOOK.line, SpreadsheetApp.BorderStyle.SOLID);
+    c.getRange(1, 3, rows, 1).setFontColor(LOOK.muted).setFontStyle('italic').setWrap(true);
+    for (let r = 1; r <= rows; r++) c.setRowHeight(r, 34);
+    widths_(c, [330, 220, 420]);
+  }
+
+  // Small tabs: Fechas especiales, Zonas de envío, Clientes de confianza
+  [[CONFIG.TAB_DATES, '#e0a100'], [CONFIG.TAB_ZONES, '#1565c0'], [CONFIG.TAB_TRUSTED, '#6a1b9a']].forEach(function (x) {
+    const t = ss.getSheetByName(x[0]);
+    if (!t) return;
+    t.setTabColor(x[1]);
+    band_(t, 3); styleHead_(t, 3);
+    t.getRange(1, 3, t.getMaxRows(), 1).setWrap(true);
+    t.getRange(2, 2, t.getMaxRows() - 1, 1).setFontWeight('bold').setHorizontalAlignment('center');
+    if (x[0] === CONFIG.TAB_ZONES) t.getRange(2, 2, t.getMaxRows() - 1, 1).setNumberFormat('"₡"#,##0');
+    widths_(t, [220, 200, 420]);
+  });
 }
 
 function logRow_(ss, d, avisos) {
@@ -539,6 +638,83 @@ function html_(d, avisos) {
     rows + '</table>' +
     '<p style="font-size:18px;text-align:right;margin:16px 0"><b>Total: ' + e(d.total) + '</b></p>' +
     '<p style="color:#777;font-size:13px">El cliente también recibió el PDF y se le abrió WhatsApp con este pedido.</p></div>';
+}
+
+/**
+ * The customer's copy of the order, in the page's language, with the PDF: summary, deposit and SINPE details, the
+ * cancellation policy, and links to change or cancel. Free text the customer typed (notes) is left out, so the
+ * public address cannot be used to send arbitrary messages; at most one copy per address per day, and
+ * MAX_CUSTOMER_PER_DAY in all, always leaving some of the Gmail quota for the shop.
+ */
+function customerMail_(d, pdf) {
+  const to = String(d.email || '').trim().toLowerCase();
+  if (!validEmail_(to) || to === CONFIG.EMAIL.toLowerCase() || MailApp.getRemainingDailyQuota() < 10) return;
+  const props = PropertiesService.getScriptProperties(), today = todayIso_();
+  let log = {};
+  try { log = JSON.parse(props.getProperty('custMail') || '{}'); } catch (ex) { log = {}; }
+  if (log.day !== today) log = { day: today, n: 0, to: [] };
+  if (log.n >= CONFIG.MAX_CUSTOMER_PER_DAY || log.to.indexOf(to) >= 0) return;
+  log.n += 1; log.to.push(to);
+  props.setProperty('custMail', JSON.stringify(log));
+
+  const en = d.lang === 'en', e = esc_, ss = book_(), s = settings_(ss);
+  const L = en ? {
+    subject: 'We received your order ' + d.ref + ' · ' + CONFIG.SHOP_NAME, hi: 'Hi', thanks: 'We received your order. ' + CONFIG.SHOP_NAME + ' will confirm the order through WhatsApp.',
+    wa: 'If you have not sent us the WhatsApp message yet, write to us at ' + CONFIG.SHOP_WHATSAPP + ' with your order number.',
+    product: 'Product', qty: 'Qty', total: 'Total', date: 'Delivery date', time: 'Time', delivery: 'Delivery', zone: 'Zone',
+    dep: 'Deposit', depAsk: function (a) { return 'To confirm the order, please pay a deposit of ' + a + ' by SINPE Móvil'; },
+    to: ' to ', name: ' (', nameEnd: ')', withRef: ', with reference ', later: '. We will send you the payment details on WhatsApp',
+    policy: 'Cancellation policy', change: 'Change the order', cancel: 'Cancel the order', pdf: 'Your order is attached as a PDF.',
+    path: '/en/change-order/' } : {
+    subject: 'Recibimos tu pedido ' + d.ref + ' · ' + CONFIG.SHOP_NAME, hi: 'Hola', thanks: 'Recibimos tu pedido. ' + CONFIG.SHOP_NAME + ' te confirmará el pedido por WhatsApp.',
+    wa: 'Si todavía no nos enviaste el mensaje por WhatsApp, escribinos al ' + CONFIG.SHOP_WHATSAPP + ' con tu número de pedido.',
+    product: 'Producto', qty: 'Cant.', total: 'Total', date: 'Fecha de entrega', time: 'Hora', delivery: 'Entrega', zone: 'Zona de envío',
+    dep: 'Adelanto', depAsk: function (a) { return 'Para confirmar el pedido, pagá un adelanto de ' + a + ' por SINPE Móvil'; },
+    to: ' al ', name: ' (a nombre de ', nameEnd: ')', withRef: ', con la referencia ', later: '. Te enviamos los datos para el pago por WhatsApp',
+    policy: 'Política de cancelación', change: 'Modificar el pedido', cancel: 'Cancelar el pedido', pdf: 'Tu pedido va adjunto en PDF.',
+    path: '/modificar-pedido/' };
+
+  let dep = '';
+  if (due_(d.adelanto)) {
+    const amount = String(d.adelanto).replace(/\s*\(\d+%\)$/, '');
+    dep = L.depAsk(/^₡/.test(amount) ? amount : '(' + amount + ')');
+    dep += s.sinpe ? L.to + String(s.sinpe).trim() + (s.sinpeName ? L.name + String(s.sinpeName).trim() + L.nameEnd : '') + L.withRef + d.ref : L.later;
+    dep += '.';
+  }
+  const policy = String(s.policy || '').trim();
+  const first = String(d.name).trim().split(/\s+/)[0].slice(0, 30);
+  const link = function (action) {
+    return CONFIG.SITE + L.path + '?pedido=' + encodeURIComponent(d.ref) + '&nombre=' + encodeURIComponent(String(d.name).slice(0, 120)) + '&accion=' + action;
+  };
+  const rows = d.items.map(function (i) {
+    return '<tr><td style="padding:8px;border-bottom:1px solid #eee"><b>' + e(i.name) + '</b>' +
+      (i.option ? '<br><span style="color:#777">' + e(i.option) + '</span>' : '') + '</td>' +
+      '<td style="padding:8px;border-bottom:1px solid #eee;text-align:center">' + e(i.qty) + '</td>' +
+      '<td style="padding:8px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap">' + e(i.subtotal) + '</td></tr>';
+  }).join('');
+  const field = function (k, v) { return v ? '<tr><td style="padding:4px 12px 4px 0;color:#777">' + k + '</td><td style="padding:4px 0">' + e(v) + '</td></tr>' : ''; };
+  const html = '<div style="font-family:Arial,sans-serif;font-size:15px;color:#1b1b1b;max-width:620px">' +
+    '<h2 style="color:#a8102a;margin:0 0 4px">' + e(L.hi + ' ' + first) + '</h2>' +
+    '<p style="margin:0 0 4px">' + e(L.thanks) + '</p>' +
+    '<p style="margin:0 0 16px;color:#777">' + e(d.ref) + ' · ' + e(L.pdf) + '</p>' +
+    '<table style="border-collapse:collapse;margin-bottom:16px">' + field(L.date, d.date) + field(L.time, d.hora) + field(L.delivery, d.delivery) + field(L.zone, d.zona) + '</table>' +
+    '<table style="border-collapse:collapse;width:100%"><tr style="background:#fbecec;color:#a8102a">' +
+    '<th style="padding:8px;text-align:left">' + L.product + '</th><th style="padding:8px">' + L.qty + '</th><th style="padding:8px;text-align:right">Subtotal</th></tr>' +
+    rows + '</table>' +
+    '<p style="font-size:18px;text-align:right;margin:16px 0"><b>' + L.total + ': ' + e(d.total) + '</b></p>' +
+    (dep ? '<p style="background:#fbecec;padding:12px;margin:0 0 12px"><b>' + L.dep + '.</b> ' + e(dep) + '</p>' : '') +
+    (policy ? '<p style="color:#777;font-size:13px;margin:0 0 12px"><b>' + L.policy + ':</b> ' + e(policy) + '</p>' : '') +
+    '<p style="margin:0 0 12px">' + e(L.wa) + '</p>' +
+    '<p style="margin:0 0 12px"><a href="' + e(link('modificar')) + '" style="color:#a8102a">' + L.change + '</a> · ' +
+    '<a href="' + e(link('cancelar')) + '" style="color:#a8102a">' + L.cancel + '</a></p>' +
+    '<p style="color:#777;font-size:13px;margin:16px 0 0">' + e(CONFIG.SHOP_NAME) + ' · WhatsApp ' + e(CONFIG.SHOP_WHATSAPP) + ' · ' + e(CONFIG.SITE.replace(/^https:\/\//, '')) + '</p></div>';
+  const text = L.hi + ' ' + first + ':\n\n' + L.thanks + '\n\n' + d.ref + '\n' +
+    d.items.map(function (i) { return '• ' + i.qty + ' × ' + i.name + (i.option ? ' (' + i.option + ')' : '') + ' — ' + i.subtotal; }).join('\n') +
+    '\n' + L.total + ': ' + d.total + (d.date ? '\n' + L.date + ': ' + d.date : '') + (d.delivery ? '\n' + L.delivery + ': ' + d.delivery : '') +
+    (dep ? '\n\n' + dep : '') + (policy ? '\n\n' + L.policy + ': ' + policy : '') + '\n\n' + L.wa + '\n\n' +
+    L.change + ': ' + link('modificar') + '\n' + L.cancel + ': ' + link('cancelar') + '\n\n' + CONFIG.SHOP_NAME;
+  MailApp.sendEmail({ to: to, name: CONFIG.SHOP_NAME, subject: L.subject, body: text, htmlBody: html,
+    attachments: pdf ? [pdf.copyBlob()] : [], replyTo: CONFIG.EMAIL });
 }
 
 function esc_(s) {
