@@ -61,7 +61,7 @@ hugo --gc --minify
   message, and builds the order PDF in the browser: drawn on A4 canvases and wrapped as JPEG pages by a small
   PDF writer in the block (no library), so all text is an image; its "Modificar pedido" / "Cancelar pedido" buttons
   are PDF link annotations. "Enviar pedido" emails the order with the PDF to the shop, opens wa.me with the text
-  (a wa.me link cannot carry a file; on a computer in a new tab at once, on a phone through a button), and swaps
+  (a wa.me link cannot carry a file) after a 10-second countdown on the confirmation, which also has "Abrir WhatsApp ahora" and "No abrirlo todavía" (on a computer in a new tab, or by the button if the browser blocks the pop-up; on a phone in the same tab, which hands over to the app), and swaps
   the cart for a confirmation (#sc-cart-done) with the order summary and a "Descargar el pedido (PDF)" button; the
   cart is then emptied. Order rules live in the orders Google Sheet, not in the site (tabs Configuración, read by
   label; Fechas especiales; Zonas de envío; see `apps_script/README.md`): `sc/date-limit.html` (`window.SCDates`,

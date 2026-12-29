@@ -5,8 +5,9 @@
           app (data/shop.yaml order_endpoint; the script is apps_script/Code.gs, which also logs the order in a
           Google Sheet). If order_endpoint is empty, it falls back to FormSubmit (order_email): a hidden
           multipart form posted into a hidden iframe;
-       2. opens wa.me with the order written out (a wa.me link can carry text only, not a file): on a computer in
-          a new tab right away; on a phone through a button on the confirmation, so the page is not left behind;
+       2. opens wa.me with the order written out (a wa.me link can carry text only, not a file): the confirmation
+          counts down 10 seconds and then opens it (computer: a new tab, or the button if the browser blocks it;
+          phone: the same tab, which hands over to the app), with a button to open it at once and one to stop;
        3. replaces the cart with a confirmation (#sc-cart-done) that sums up the order and offers the PDF
           (drawn on canvases and wrapped by a small PDF writer here) as a download. The cart is then emptied.
      content: title, text. */}}
@@ -119,7 +120,8 @@
     <p class="sc-eyebrow-sm" id="sc-done-ref"></p>
     <h2 class="sc-h2" id="sc-done-title" data-tpl="{{ i18n "sc_done_title" }}"></h2>
     <p class="sc-done-text" id="sc-done-text" data-ok="{{ i18n "sc_done_text" }}" data-no-mail="{{ i18n "sc_done_nomail" }}"></p>
-    <p class="sc-done-step" id="sc-done-step" data-phone="{{ i18n "sc_done_step_phone" }}" data-computer="{{ i18n "sc_done_step_computer" }}"></p>
+    <p class="sc-done-step" id="sc-done-step" data-computer="{{ i18n "sc_done_step_computer" }}" data-count="{{ i18n "sc_done_countdown" }}" data-blocked="{{ i18n "sc_done_blocked" }}"></p>
+    <p class="sc-done-stop" hidden><button class="sc-link-btn" type="button" id="sc-done-stop">{{ i18n "sc_done_stop" }}</button></p>
     <div class="sc-done-card">
       <ul class="sc-done-list" id="sc-done-list"></ul>
       <div class="sc-done-total"><span>{{ i18n "sc_total" }}</span><strong id="sc-done-total"></strong></div>
@@ -131,7 +133,7 @@
       <p class="sc-done-policy" data-policy></p>
     </div>
     <div class="sc-done-actions">
-      <a class="sc-btn sc-btn-lg" id="sc-done-wa" href="#" target="_blank" rel="noopener" data-phone="{{ i18n "sc_done_wa_phone" }}" data-computer="{{ i18n "sc_done_wa_again" }}"></a>
+      <a class="sc-btn sc-btn-lg" id="sc-done-wa" href="#" target="_blank" rel="noopener" data-now="{{ i18n "sc_done_wa_now" }}" data-again="{{ i18n "sc_done_wa_again" }}"></a>
       <button class="sc-btn sc-btn-lg" type="button" id="sc-done-pdf">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19.5h14"/></svg>{{ i18n "sc_done_download" }}
       </button>
@@ -647,14 +649,11 @@ document.addEventListener('DOMContentLoaded', function () {
     btn.disabled = true;
     var ls = lines(), o = info(), p = makePdf(), msg = message(ls, o, p.ref);
     var url = 'https://wa.me/' + root.dataset.wa + '?text=' + encodeURIComponent(msg);
-    // Computer: WhatsApp opens in a new tab right away (this page keeps sending the email).
-    // Phone: opening WhatsApp would leave this page, so the confirmation has a button for it instead.
+    // WhatsApp opens from the confirmation, after a countdown (showDone), once the email has gone.
     var phone = window.matchMedia('(pointer: coarse)').matches;
-    var w = phone ? null : window.open(url, '_blank');   // no 'noopener' here: with it, open() returns null
-    if (w) w.opener = null;
     say('sending');
     send(p, msg).then(function (ok) {
-      showDone({ p: p, ls: ls, o: o, url: url, mailed: ok, phone: phone || !w });
+      showDone({ p: p, ls: ls, o: o, url: url, mailed: ok, phone: phone });
       C.save([]);   // the order is sent: start a fresh cart
       btn.disabled = false; status.hidden = true;
     });
@@ -669,7 +668,6 @@ document.addEventListener('DOMContentLoaded', function () {
     $('sc-done-ref').textContent = d.p.ref;
     $('sc-done-title').textContent = $('sc-done-title').dataset.tpl.replace('%s', d.o.name.split(' ')[0]);
     $('sc-done-text').textContent = d.mailed ? $('sc-done-text').dataset.ok : $('sc-done-text').dataset.noMail;
-    $('sc-done-step').textContent = d.phone ? $('sc-done-step').dataset.phone : $('sc-done-step').dataset.computer;
     var list = $('sc-done-list'); list.innerHTML = '';
     d.ls.forEach(function (l) {
       var li = el('li');
@@ -696,10 +694,25 @@ document.addEventListener('DOMContentLoaded', function () {
       .concat(d.o.slot ? [[T.slot, form.elements.slot.selectedOptions[0] ? form.elements.slot.selectedOptions[0].textContent : d.o.slot]] : []).concat([[labels.delivery, (form.querySelector('[name=delivery]:checked') || {}).parentElement.textContent.trim()]]).concat(d.o.factura ? [[labels.inv, d.o.cedula + ' · ' + d.o.fe_email]] : []).forEach(function (kv) {
       info.append(el('dt', null, kv[0]), el('dd', null, kv[1]));
     });
-    var wa = $('sc-done-wa');
-    wa.href = d.url; wa.textContent = d.phone ? wa.dataset.phone : wa.dataset.computer;
-    wa.className = 'sc-btn sc-btn-lg ' + (d.phone ? 'sc-btn-primary' : '');
-    $('sc-done-pdf').className = 'sc-btn sc-btn-lg ' + (d.phone ? '' : 'sc-btn-primary');
+    // WhatsApp: a 10-second countdown, then it opens; "Abrir WhatsApp ahora" opens it at once, "No abrirlo" stops.
+    var wa = $('sc-done-wa'), step = $('sc-done-step'), stop = $('sc-done-stop'), left = 10, timer = null;
+    wa.href = d.url; wa.textContent = wa.dataset.now; wa.className = 'sc-btn sc-btn-lg sc-btn-primary';
+    $('sc-done-pdf').className = 'sc-btn sc-btn-lg';
+    function settle(text, again) {   // countdown over: the button stays, to open WhatsApp (again)
+      clearInterval(timer); timer = null; stop.parentElement.hidden = true;
+      step.textContent = text; wa.textContent = again ? wa.dataset.again : wa.dataset.now;
+    }
+    function openWa() {
+      if (d.phone) { settle(step.dataset.blocked, true); location.href = d.url; return; }   // hands over to the app
+      var w = window.open(d.url, '_blank');   // no 'noopener' here: with it, open() returns null
+      if (w) { w.opener = null; settle(step.dataset.computer, true); }
+      else settle(step.dataset.blocked, false);   // pop-up blocked (too long after the click): the button does it
+    }
+    function tick() { step.textContent = step.dataset.count.replace('%s', left); }
+    clearInterval(window.scWaTimer); tick(); stop.parentElement.hidden = false;
+    timer = window.scWaTimer = setInterval(function () { left -= 1; if (left <= 0) openWa(); else tick(); }, 1000);
+    wa.onclick = function () { settle(d.phone ? step.dataset.blocked : step.dataset.computer, true); };   // the link opens it
+    stop.onclick = function () { settle(step.dataset.blocked, false); };
     $('sc-done-pdf').onclick = function () { download(d.p); };
     if (root.dataset.change) {
       $('sc-done-edit').href = changeUrl(d.p.ref, d.o.name, 'modificar');
